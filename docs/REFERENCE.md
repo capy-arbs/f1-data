@@ -34,6 +34,15 @@ ticks. The fragment clears `_REFRESH_FNS` on entry when auto-refresh is on,
 which is what bypasses the fetchers' TTLs — the old loop did this after
 rendering, just before its rerun.
 
+**A tick must finish well inside the interval.** If the fragment is still
+running when its next tick is due, the new run cuts it off, so the sections at
+the bottom (Time-to-Strike, tire strategy, weather, race control) never render
+and the page stays dimmed. That is what happened at the 2026 Qatar GP, when each
+tick re-parsed the whole SignalR recording; the recording is now tailed
+incrementally (see the SignalR section of `CLAUDE.md`). Anything added to the
+fragment's data path must be checked against a full-race-length recording, not
+the 100-second fixture.
+
 ### Sector colours on standings
 S1/S2/S3 columns coloured via pandas `Styler.apply`:
 - Purple (`rgba(139, 92, 246, 0.45)`) = session-best for that sector
