@@ -175,11 +175,17 @@ def _fetch_stream(session_key: str, topic: str) -> list[tuple[str, dict]]:
 # -- State helpers --------------------------------------------------------
 
 def _deep_merge(base: dict, update) -> dict:
+    # Nested dicts are copied in, never aliased: stream entries are cached and
+    # shared across calls (f1_signalr's tail cache, _STREAM_CACHE), so storing
+    # a reference would let a later merge rewrite the cached delta itself.
     if not isinstance(update, dict):
         return base
     for key, value in update.items():
-        if isinstance(value, dict) and isinstance(base.get(key), dict):
-            _deep_merge(base[key], value)
+        if isinstance(value, dict):
+            target = base.get(key)
+            if not isinstance(target, dict):
+                target = base[key] = {}
+            _deep_merge(target, value)
         else:
             base[key] = value
     return base

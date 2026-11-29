@@ -107,11 +107,11 @@ class _Recorder:
         self.filepath = filepath
         self.last_error: str | None = None
         # Truncate rather than append. Appending preserves race history across
-        # F1's mid-race socket resets, but every rerun replays the whole file,
-        # so an ever-growing recording pushed the Pi to 100% CPU and stalled
-        # page loads ~15s (2026 Hungarian GP, tried live and reverted). Fixing
-        # this properly needs an incremental parse that doesn't re-read from
-        # byte zero; until then, truncation is what keeps the page responsive.
+        # F1's mid-race socket resets, but when every rerun re-parsed the whole
+        # file an ever-growing recording pushed the Pi to 100% CPU and stalled
+        # page loads ~15s (2026 Hungarian GP, tried live and reverted).
+        # _read_entries now tails the file incrementally, so append is viable
+        # again, but it has not been re-tried live.
         self._client = FreeSignalRClient(
             filename=filepath, filemode="w", timeout=_IDLE_TIMEOUT_S
         )
@@ -260,15 +260,53 @@ def topic_entries(session_key: str, topic: str) -> list[tuple[str, dict]] | None
         return None
 
 
+# The recording grows for the whole session and every page tick asks for ~11
+# topics. Re-parsing from byte zero each time (``ast.literal_eval`` per line)
+# made a tick cost linear in elapsed session time: past ~an hour of a race it
+# outran the 10s refresh interval on the Pi, so the page sat dimmed and the
+# fragment was cut off before reaching Time-to-Strike. Instead each file is
+# tailed: parsed records are kept per topic and only bytes appended since the
+# last read are parsed. Entries are shared between callers, so they must be
+# treated as read-only (``f1_live_client._deep_merge`` copies, never aliases).
+_HEAD_BYTES = 256
+
+
+class _Tail:
+    __slots__ = ("head", "offset", "by_topic")
+
+    def __init__(self):
+        self.head = b""
+        self.offset = 0
+        self.by_topic: dict[str, list[tuple[str, dict]]] = {}
+
+
+_TAILS: dict[str, _Tail] = {}
+_TAILS_LOCK = threading.Lock()
+
+
 def _read_entries(path: str, base_topic: str) -> list[tuple[str, dict]]:
     """Parse a recorded feed file into ``[(ts, delta), ...]`` for one topic."""
-    entries: list[tuple[str, dict]] = []
-    with open(path) as f:
-        for line in f:
-            parsed = _parse_line(line)
-            if parsed is None:
-                continue
-            t, ts, data = parsed
-            if t == base_topic:
-                entries.append((ts, data))
-    return entries
+    with _TAILS_LOCK, open(path, "rb") as f:
+        size = os.fstat(f.fileno()).st_size
+        tail = _TAILS.get(path)
+        # A revived recorder truncates and rewrites the file (filemode "w"). A
+        # shrunken file or a changed first record means this is a new recording.
+        if tail is None or size < tail.offset or f.read(len(tail.head)) != tail.head:
+            tail = _Tail()
+            _TAILS[path] = tail
+        if size > tail.offset:
+            f.seek(tail.offset)
+            chunk = f.read(size - tail.offset)
+            # Stop at the last newline: a trailing partial record is still being
+            # written and gets picked up whole on the next read.
+            complete = chunk[: chunk.rfind(b"\n") + 1]
+            for line in complete.decode("utf-8", errors="replace").splitlines():
+                parsed = _parse_line(line)
+                if parsed is None:
+                    continue
+                t, ts, data = parsed
+                tail.by_topic.setdefault(t, []).append((ts, data))
+            if tail.offset == 0 and complete:
+                tail.head = complete[:_HEAD_BYTES]
+            tail.offset += len(complete)
+        return list(tail.by_topic.get(base_topic, ()))

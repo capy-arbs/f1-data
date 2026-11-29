@@ -65,6 +65,55 @@ class TestReadEntries:
         assert sg._read_entries(str(FIXTURE), "DefinitelyNotATopic") == []
 
 
+class TestIncrementalTail:
+    """The recording is tailed, not re-parsed: only appended bytes are parsed,
+    a partial trailing record waits for its newline, and a truncated/rewritten
+    file (revived recorder, filemode "w") starts over."""
+
+    @staticmethod
+    def _rec(topic, laps, ts):
+        return repr([topic, {"Lines": {"1": {"NumberOfLaps": laps}}}, ts]) + "\n"
+
+    def test_appended_records_are_picked_up(self, tmp_path):
+        p = tmp_path / "rec.txt"
+        p.write_text(self._rec("TimingData", 1, "2026-01-01T00:00:01Z"))
+        assert len(sg._read_entries(str(p), "TimingData")) == 1
+        with p.open("a") as f:
+            f.write(self._rec("TimingData", 2, "2026-01-01T00:00:02Z"))
+            f.write(self._rec("WeatherData", 0, "2026-01-01T00:00:02Z"))
+        td = sg._read_entries(str(p), "TimingData")
+        assert [d["Lines"]["1"]["NumberOfLaps"] for _, d in td] == [1, 2]
+        assert len(sg._read_entries(str(p), "WeatherData")) == 1
+
+    def test_partial_trailing_record_waits_for_newline(self, tmp_path):
+        p = tmp_path / "rec.txt"
+        full = self._rec("TimingData", 1, "2026-01-01T00:00:01Z")
+        second = self._rec("TimingData", 2, "2026-01-01T00:00:02Z")
+        p.write_text(full + second[:20])
+        assert len(sg._read_entries(str(p), "TimingData")) == 1
+        with p.open("a") as f:
+            f.write(second[20:])
+        assert len(sg._read_entries(str(p), "TimingData")) == 2
+
+    def test_rewritten_file_resets(self, tmp_path):
+        p = tmp_path / "rec.txt"
+        p.write_text("".join(self._rec("TimingData", n, f"2026-01-01T00:00:0{n}Z") for n in range(5)))
+        assert len(sg._read_entries(str(p), "TimingData")) == 5
+        # New recording, already longer than the old offset by the next read.
+        p.write_text("".join(self._rec("TimingData", n, f"2026-02-01T00:00:0{n}Z") for n in range(9)))
+        td = sg._read_entries(str(p), "TimingData")
+        assert len(td) == 9 and td[0][0].startswith("2026-02")
+
+    def test_replay_does_not_mutate_cached_entries(self, tmp_path, monkeypatch):
+        # _build_state must copy nested dicts: entries are shared across calls,
+        # and an aliased merge would rewrite the first delta into final state.
+        p = tmp_path / "rec.txt"
+        p.write_text(FIXTURE.read_text())
+        before = repr(sg._read_entries(str(p), "TimingData"))
+        flc._build_state(sg._read_entries(str(p), "TimingData"))
+        assert repr(sg._read_entries(str(p), "TimingData")) == before
+
+
 class TestTopicEntriesFreshness:
     def test_missing_file_no_recorder_returns_none(self, tmp_path, monkeypatch):
         # No file and no active recorder -> defer to the static archive.
