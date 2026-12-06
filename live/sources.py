@@ -19,7 +19,7 @@ from signalrcore.messages.completion_message import CompletionMessage
 
 from data.f1_signalr import FreeSignalRClient, _parse_line
 from data.feed_state import FeedState
-from live.recording import Record, lap_start_times, load_records
+from live.recording import Recording, load_records
 from live.schedule import Session, current_session, load_sessions, next_session
 
 logger = logging.getLogger(__name__)
@@ -38,18 +38,20 @@ class ReplayStatus:
 class ReplaySource:
     """Plays a recording against a virtual clock.
 
-    Records are due at their own timestamps, made monotonic with a running max
-    (a few records carry stale stamps; without this one of them would stall
-    playback). The untimestamped snapshot is applied at t0. Seeking backwards
-    rebuilds the state from the start, which is a one-off fold of the recording
-    (about a second for a full race on x86).
+    Records are due at ``Recording.due`` (see ``due_times``). Seeking
+    backwards rebuilds the state from the start, a one-off fold of the
+    recording. Takes a path or an already-loaded ``Recording``, which is
+    shared and never modified, so several replays of one file cost one copy.
     """
 
-    def __init__(self, path: str, speed: float = 1.0, start_lap: int | None = None):
-        self.path = path
-        self.records: list[Record] = load_records(path)
-        self._due = self._due_times(self.records)
-        self._lap_starts = lap_start_times(self.records)
+    def __init__(self, recording: Recording | str, speed: float = 1.0, start_lap: int | None = None):
+        if isinstance(recording, str):
+            recording = Recording.load(recording)
+        self.recording = recording
+        self.path = recording.path
+        self.records = recording.records
+        self._due = recording.due
+        self._lap_starts = recording.lap_starts
         self._lock = threading.Lock()
         self.speed = speed
         self.paused = False
@@ -57,17 +59,6 @@ class ReplaySource:
         self._reset()
         if start_lap is not None:
             self.seek_lap(start_lap)
-
-    @staticmethod
-    def _due_times(records: list[Record]) -> list[pd.Timestamp]:
-        due, latest = [], pd.NaT
-        for r in records:
-            t = r.time
-            if t is not pd.NaT and (latest is pd.NaT or t > latest):
-                latest = t
-            due.append(latest)
-        first = next((t for t in due if t is not pd.NaT), pd.NaT)
-        return [first if t is pd.NaT else t for t in due]
 
     def _reset(self) -> None:
         self.state = FeedState()
@@ -325,6 +316,11 @@ class LiveSource:
         if conn is not None:
             conn.client.kill()
             conn.thread.join(timeout=5)
+
+    def live_recording_id(self) -> str | None:
+        """Recording id (file stem) of the session being recorded right now,
+        None outside a session window."""
+        return self.session.slug if self._conn is not None and self.session else None
 
     def archive_path(self, session: Session) -> str:
         return os.path.join(self.archive_dir, f"{session.slug}.txt")

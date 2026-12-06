@@ -62,3 +62,33 @@ def lap_start_times(records: list[Record]) -> dict[int, pd.Timestamp]:
             if isinstance(lap, int) and lap not in starts:
                 starts[lap] = r.time
     return starts
+
+
+def due_times(records: list[Record]) -> list[pd.Timestamp]:
+    """When each record is due in playback: its own timestamp, made monotonic
+    with a running max (a few records carry stale stamps; without this one of
+    them would stall playback). The untimestamped snapshot is due at t0."""
+    due, latest = [], pd.NaT
+    for r in records:
+        t = r.time
+        if t is not pd.NaT and (latest is pd.NaT or t > latest):
+            latest = t
+        due.append(latest)
+    first = next((t for t in due if t is not pd.NaT), pd.NaT)
+    return [first if t is pd.NaT else t for t in due]
+
+
+@dataclass(frozen=True)
+class Recording:
+    """A parsed recording plus its playback index. Immutable once loaded, so
+    every replay of the same file can share one copy (a full race is ~170 MB
+    parsed, ~8 MB on disk)."""
+    path: str
+    records: list[Record]
+    due: list[pd.Timestamp]
+    lap_starts: dict[int, pd.Timestamp]
+
+    @classmethod
+    def load(cls, path: str) -> Recording:
+        records = load_records(path)
+        return cls(path, records, due_times(records), lap_start_times(records))

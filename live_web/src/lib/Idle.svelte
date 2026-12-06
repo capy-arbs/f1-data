@@ -1,4 +1,8 @@
 <script lang="ts">
+  import Sessions from './Sessions.svelte';
+  import type { RecordingInfo } from './types';
+
+  let { onreplay }: { onreplay: (rec: RecordingInfo) => void } = $props();
   type SourceStatus = {
     mode: string;
     session: string | null;
@@ -53,6 +57,9 @@
         live when the first session starts.</p>
     {/if}
   {/if}
+
+  <h2 class="section">Watch a past session</h2>
+  <Sessions onpick={onreplay} />
 </main>
 
 <style>

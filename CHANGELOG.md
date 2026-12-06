@@ -16,6 +16,10 @@ Fixed, Removed.
   tyres and the reasons behind the confidence rating. "Details" on a battle card opens it.
   The gap between non-adjacent cars adds up the intervals between them, so it still works
   when a lapped car sits in between.
+- Box-Box Live replays of past sessions: every recorded session is listed (on the idle page
+  and under "Watch a past session"), and each viewer gets their own replay with pause, speed
+  and jump-to-lap, plus Time to Strike against it. `?replay=<recording>` links straight to
+  one. Replays pause while a session is live.
 
 ### Fixed
 - Time-to-Strike notes said a target whose tyres fade faster makes the gap widen; it

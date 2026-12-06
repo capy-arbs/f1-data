@@ -49,3 +49,10 @@ export interface View {
     wind_ms: number | null; wind_dir_deg: number | null; rain: boolean;
   } | null;
 }
+
+export interface RecordingInfo {
+  id: string; event: string; session: string; start: string | null;
+  first_lap: number | null; last_lap: number | null;
+}
+
+export const recordingLabel = (r: Pick<RecordingInfo, 'event' | 'session'>) => `${r.event}, ${r.session}`;

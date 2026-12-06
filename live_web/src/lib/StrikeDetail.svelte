@@ -98,7 +98,9 @@
     <p class="muted" role="status">Couldn't load the prediction. Retrying…</p>
   {:else if detail}
     <div class="result" aria-live="polite" aria-atomic="true">
-      <p class="eta"><strong>{detail.eta}</strong> <span class="muted">{detail.eta_detail}</span></p>
+      {#if detail.laps_to_catch != null}
+        <p class="eta"><strong>{detail.eta}</strong> <span class="muted">{detail.eta_detail}</span></p>
+      {/if}
       <p class="verdict">{detail.verdict}</p>
     </div>
     <table>

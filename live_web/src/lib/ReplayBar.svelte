@@ -4,26 +4,36 @@
     laps: number[]; finished: boolean; build_ms: number;
   };
 
+  let {
+    base = 'api/replay',
+    label = null,
+    onexit,
+  }: { base?: string; label?: string | null; onexit?: () => void } = $props();
+
   let status = $state<Status | null>(null);
   const SPEEDS = [1, 5, 20, 60];
 
+  let timer: ReturnType<typeof setInterval> | undefined;
+
   async function send(body: Record<string, unknown> | null) {
-    const res = await fetch('api/replay', body
+    const res = await fetch(base, body
       ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
       : undefined);
     if (res.ok) status = await res.json();
+    else if (res.status === 404) clearInterval(timer);   // no replay here (live mode, or it ended)
   }
 
   $effect(() => {
     send(null);
-    const id = setInterval(() => send(null), 2000);
-    return () => clearInterval(id);
+    timer = setInterval(() => send(null), 2000);
+    return () => clearInterval(timer);
   });
 </script>
 
 {#if status}
   <nav class="replay" aria-label="Replay controls">
     <span class="tag">Replay</span>
+    {#if label}<span class="label">{label}</span>{/if}
     <button type="button" onclick={() => send({ paused: !status!.paused })} aria-pressed={status.paused}>
       {status.paused ? 'Play' : 'Pause'}
     </button>
@@ -41,6 +51,7 @@
     </label>
     <progress max="1" value={status.progress} aria-label="Position in recording"></progress>
     <span class="meta mono">{status.finished ? 'End of recording' : `view ${status.build_ms.toFixed(0)} ms`}</span>
+    {#if onexit}<button type="button" class="exit" onclick={onexit}>Back to live</button>{/if}
   </nav>
 {/if}
 
@@ -62,4 +73,6 @@
   label { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-muted); }
   progress { flex: 1; min-width: 6rem; height: 0.375rem; accent-color: var(--red); }
   .meta { color: var(--text-muted); font-size: 0.75rem; }
+  .label { font-weight: 700; }
+  .exit { border-color: var(--red); }
 </style>
