@@ -32,6 +32,7 @@
   // A past session this viewer is watching (their own replay on the server).
   let replay = $state<{ id: string; label: string } | null>(null);
   let notice = $state<string | null>(null);
+  let starting = $state<string | null>(null);   // label of a replay being opened
   const api = $derived(replay ? `api/replays/${replay.id}` : 'api');
 
   const sessionEnded = $derived(['Finished', 'Finalised', 'Ends'].includes(view?.session.status ?? ''));
@@ -125,11 +126,21 @@
   });
 
   async function startReplay(rec: Pick<RecordingInfo, 'id' | 'event' | 'session'>, lap?: number) {
+    if (starting) return;
     notice = null;
-    const res = await fetch('api/replays', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ recording: rec.id, lap }),
-    });
+    starting = recordingLabel(rec);
+    let res: Response;
+    try {
+      res = await fetch('api/replays', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recording: rec.id, lap }),
+      });
+    } catch {
+      notice = "Couldn't reach the server. Try again.";
+      return;
+    } finally {
+      starting = null;
+    }
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
       notice = body.error ?? `Couldn't start the replay (${res.status}).`;
@@ -190,7 +201,9 @@
 
 <a class="skip" href="#timing">Skip to timing</a>
 
-{#if notice}
+{#if starting}
+  <p class="notice" role="status">Opening {starting}… The first viewer of a session waits a few seconds while it loads.</p>
+{:else if notice}
   <p class="notice" role="status">{notice} <button type="button" onclick={() => (notice = null)}>Dismiss</button></p>
 {/if}
 

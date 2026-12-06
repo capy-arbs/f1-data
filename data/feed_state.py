@@ -80,9 +80,12 @@ class FeedState:
                 state.apply(topic, ts, data)
         return state
 
-    def apply(self, topic: str, ts: str, data: dict) -> None:
+    def apply(self, topic: str, ts: str, data: dict, date: pd.Timestamp | None = None) -> None:
+        """Fold one record. ``date`` is ``ts`` already parsed, for callers that
+        fold the same records many times (replays)."""
         self.records += 1
-        date = flc._parse_ts(ts, self.session_start)
+        if date is None:
+            date = flc._parse_ts(ts, self.session_start)
         if date is not pd.NaT and (self.feed_time is pd.NaT or date > self.feed_time):
             self.feed_time = date
 

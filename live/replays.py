@@ -121,7 +121,8 @@ class RecordingLibrary:
             with self._lock:
                 if rec_id in self._loaded:
                     return self._loaded[rec_id]
-            rec = Recording.load(os.path.join(self.directory, rec_id + ".txt"))
+            rec = Recording.load(os.path.join(self.directory, rec_id + ".txt"),
+                                 cache_dir=os.path.join(self.directory, ".cache"))
             with self._lock:
                 self._loaded[rec_id] = rec
                 while len(self._loaded) > CACHE_RECORDINGS:

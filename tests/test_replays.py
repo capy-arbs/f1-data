@@ -4,14 +4,17 @@ live-mode HTTP routes for them. Driven by the committed P2 fixture."""
 import asyncio
 import os
 import shutil
+from dataclasses import replace
 
 import pytest
 from starlette.testclient import TestClient
 
 from live import replays
+from live.recording import Recording
 from live.replays import RecordingLibrary, ReplayError, ReplayManager, describe
 from live.server import create_app
-from live.sources import LiveSource
+from live.sources import LiveSource, ReplaySource
+from live.view_model import build_view
 
 FIXTURE = os.path.join(os.path.dirname(__file__), "fixtures", "signalr_p2_sample.txt")
 
@@ -114,3 +117,63 @@ def test_http_routes(library_dir):
         assert client.post("/api/replays", json={"recording": "../x"}).status_code == 404
         assert client.delete(f"/api/replays/{replay_id}").status_code == 200
         assert client.get(f"/api/replays/{replay_id}").status_code == 404
+
+
+# -- Checkpoints: a state restored from one must equal a straight fold --------
+
+def _view_at(src: ReplaySource, t) -> dict:
+    src.seek(t)
+    return build_view(src.state)
+
+
+def _check_checkpoints(rec: Recording, targets) -> None:
+    ReplaySource(rec).seek(rec.due[-1])                   # one pass fills every checkpoint
+    assert rec.checkpoints and set(rec.checkpoints) <= rec.checkpoint_indexes
+    stored = {i: build_view(s) for i, s in rec.checkpoints.items()}
+    for t in targets:
+        fresh = replace(rec, checkpoints={})                # same records, no checkpoints
+        jumper = ReplaySource(rec)
+        jumper.seek(rec.due[-1])
+        assert _view_at(jumper, t) == _view_at(ReplaySource(fresh), t)   # backwards via checkpoint
+        assert _view_at(ReplaySource(rec), t) == _view_at(ReplaySource(fresh), t)  # forwards via checkpoint
+    # Restoring copies: replays never wrote back into the shared checkpoints.
+    assert {i: build_view(s) for i, s in rec.checkpoints.items()} == stored
+
+
+def test_checkpoints_match_a_straight_fold():
+    rec = Recording.load(FIXTURE)
+    n = len(rec.due)
+    marks = {10: rec.due[n // 4], 20: rec.due[n // 2], 30: rec.due[3 * n // 4]}
+    rec = replace(rec, lap_starts=marks)
+    _check_checkpoints(rec, [rec.due[n // 2 + 5], rec.due[3 * n // 4], rec.due[n - 1], rec.due[n // 8]])
+
+
+ABU_DHABI = os.path.join(
+    os.environ.get("F1_RECORDINGS_DIR", os.path.expanduser("~/Desktop/f1-recordings")),
+    "2026-abu-dhabi", "app_recording.txt",
+)
+
+
+@pytest.mark.skipif(not os.path.exists(ABU_DHABI), reason="Abu Dhabi recording not present")
+def test_checkpoints_match_a_straight_fold_full_race():
+    rec = Recording.load(ABU_DHABI)
+    _check_checkpoints(rec, [rec.lap_starts[lap] for lap in (25, 40, 58)])
+
+
+def test_json_cache_round_trips_and_follows_the_source(tmp_path):
+    src = tmp_path / "rec.txt"
+    shutil.copy(FIXTURE, src)
+    cache = tmp_path / ".cache"
+    plain = Recording.load(str(src))
+    first = Recording.load(str(src), cache_dir=str(cache))       # writes the cache
+    assert (cache / "rec.json").exists()
+    again = Recording.load(str(src), cache_dir=str(cache))       # reads it
+    for r in (first, again):
+        assert r.records == plain.records and r.times == plain.times and r.due == plain.due
+
+    with open(src, "a", encoding="utf-8") as f:                   # the recording grows
+        f.write(open(FIXTURE, encoding="utf-8").readlines()[-1])
+    assert len(Recording.load(str(src), cache_dir=str(cache)).records) == len(plain.records) + 1
+
+    (cache / "rec.json").write_text("not json\n")                 # corrupt cache: reparsed
+    assert len(Recording.load(str(src), cache_dir=str(cache)).records) == len(plain.records) + 1

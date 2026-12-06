@@ -5,6 +5,7 @@ it; the server only asks for the state and a monotonically increasing
 from __future__ import annotations
 
 import contextlib
+import copy
 import json
 import logging
 import os
@@ -38,10 +39,11 @@ class ReplayStatus:
 class ReplaySource:
     """Plays a recording against a virtual clock.
 
-    Records are due at ``Recording.due`` (see ``due_times``). Seeking
-    backwards rebuilds the state from the start, a one-off fold of the
-    recording. Takes a path or an already-loaded ``Recording``, which is
-    shared and never modified, so several replays of one file cost one copy.
+    Records are due at ``Recording.due`` (see ``due_times``). Takes a path
+    or an already-loaded ``Recording``, shared so several replays of one file
+    cost one copy. Folding through a checkpoint lap stores a copy of the state
+    on the recording; seeking (either way) starts from the nearest stored
+    checkpoint at or before the target, or from the start.
     """
 
     def __init__(self, recording: Recording | str, speed: float = 1.0, start_lap: int | None = None):
@@ -50,7 +52,9 @@ class ReplaySource:
         self.recording = recording
         self.path = recording.path
         self.records = recording.records
+        self._times = recording.times
         self._due = recording.due
+        self._marks = recording.checkpoint_indexes
         self._lap_starts = recording.lap_starts
         self._lock = threading.Lock()
         self.speed = speed
@@ -71,9 +75,11 @@ class ReplaySource:
         applied = False
         while self._i < len(self.records) and self._due[self._i] <= t:
             r = self.records[self._i]
-            self.state.apply(r.topic, r.ts, r.data)
+            self.state.apply(r.topic, r.ts, r.data, self._times[self._i])
             self._i += 1
             applied = True
+            if self._i in self._marks and self._i not in self.recording.checkpoints:
+                self.recording.checkpoints.setdefault(self._i, copy.deepcopy(self.state))
         if applied:
             self.version += 1
         return applied
@@ -90,8 +96,14 @@ class ReplaySource:
 
     def seek(self, t: pd.Timestamp) -> None:
         with self._lock:
-            if t < self._clock:
-                self._reset()
+            target = self.recording.index_at(t)
+            best = max((i for i in self.recording.checkpoints if i <= target), default=0)
+            if t < self._clock or best > self._i:
+                if best:
+                    self.state = copy.deepcopy(self.recording.checkpoints[best])
+                    self._i = best
+                else:
+                    self._reset()
             self._clock = t
             self._wall = time.monotonic()
             self._apply_until(t)
