@@ -152,7 +152,13 @@
   .c-last { text-align: right; }
   .flag-overall { color: var(--purple); }
   .flag-personal { color: var(--green); }
-  .scroll { overflow-x: auto; }
+  .scroll { overflow-x: auto; container-type: inline-size; }
+  /* Sized by the tower's own width, not the viewport: beside the battles in a
+     narrow window (or framed inside Box-Box) the team name goes first; the
+     colour bar still shows the team. */
+  @container (max-width: 44rem) {
+    .team { display: none; }
+  }
   .fl {
     font-size: 0.625rem; font-weight: 700; color: var(--bg);
     background: var(--purple); border-radius: 0.1875rem; padding: 0 0.1875rem; vertical-align: middle;

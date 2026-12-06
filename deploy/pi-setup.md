@@ -98,7 +98,7 @@ list: any `*.txt` SignalR recording dropped in there (owned by `f1dash`) shows u
 "Watch a past session". Each viewer gets their own replay (at most 4, closed after a minute
 unwatched, all paused while a session is live).
 
-## 8. Public route: Box-Box Live inside the site (needs approval, tunnel blip)
+## 8. Public route: Box-Box Live inside the site (done 2026-12-06)
 Box-Box Live is served at `boxbox.playastrova.com/live/` by a **path rule on the shared
 tunnel**, and the site's Live Session entry embeds it. The server answers under both `/` and
 `/live/`, and the frontend uses relative URLs, so nothing else changes. The path rule must
@@ -122,7 +122,10 @@ Then switch the Live Session entry to the embed (unset, the old Streamlit page s
 systemctl edit f1-dashboard     # [Service]  Environment=BOXBOX_LIVE_URL=/live/
 systemctl restart f1-dashboard
 ```
-Rolling back is the reverse: remove the drop-in and restart f1-dashboard; the path rule can stay.
+The drop-in on the Pi is `/etc/systemd/system/f1-dashboard.service.d/live-embed.conf`; the
+pre-change tunnel config is backed up at `/root/cloudflared-config.yml.bak.2026-12-06`.
+Rolling back is the reverse: remove the drop-in, `systemctl daemon-reload`, restart
+f1-dashboard; the path rule can stay.
 
 ## Notes
 - No F1TV token needed — the free-token SignalR path (`lambda: ""` in `data/f1_signalr.py`) is unchanged.

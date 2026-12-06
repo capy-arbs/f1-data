@@ -9,11 +9,6 @@ Fixed, Removed.
 
 ## Unreleased
 
-### Changed
-- Box-Box Live replays open and jump between laps much faster: about half a second for a lap
-  jump on the Pi instead of up to seven, and opening a session shows a loading message
-  instead of nothing.
-
 ## 2026-12-06
 
 Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHABI.md`.
@@ -48,7 +43,15 @@ Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHAB
   drivers and highlights those drivers in the tower; the choice is remembered. Replaces the
   per-pair pin.
 
+### Changed
+- Box-Box Live replays open and jump between laps much faster: about half a second for a lap
+  jump on the Pi instead of up to seven, and opening a session shows a loading message
+  instead of nothing.
+- The Live Session page now shows Box-Box Live, served at `/live/`.
+
 ### Fixed
+- Box-Box Live's timing tower no longer cuts off its right-hand columns in mid-width windows
+  (including inside the site); the team name drops out first and the colour bar stays.
 - Time-to-Strike notes said a target whose tyres fade faster makes the gap widen; it
   shrinks. A chaser that is currently slower no longer gets a "+-0.40 s/lap" advantage note.
 - Live view cost no longer grows with session length (bug 11): `data/feed_state.py` folds each
