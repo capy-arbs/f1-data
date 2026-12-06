@@ -9,6 +9,17 @@ Fixed, Removed.
 
 ## Unreleased
 
+### Added
+- Box-Box Live records pre-season testing days, each under its own name (2026's two test
+  weeks would otherwise have shared one recording).
+- Box-Box Live in practice, qualifying and testing: gaps to the fastest time (they were blank),
+  a best-lap column, the qualifying segment in the header, and knocked-out cars marked "Out in
+  Q1/Q2". Battles and Time to Strike now show only in races and sprints.
+
+### Fixed
+- Time to Strike no longer names a lap that is already under way in the second after each lap
+  starts.
+
 ## 2026-12-06
 
 Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHABI.md`.

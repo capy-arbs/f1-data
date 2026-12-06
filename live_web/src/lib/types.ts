@@ -1,7 +1,10 @@
-// Mirrors live/view_model.py (VIEW_VERSION 1). The server owns every number;
+// Mirrors live/view_model.py (VIEW_VERSION 2). The server owns every number;
 // the UI only formats and animates.
 export type Flag = 'overall' | 'personal' | null;
-export type DriverState = 'running' | 'pit' | 'pit_out' | 'lapped' | 'retired';
+export type DriverState = 'running' | 'pit' | 'pit_out' | 'lapped' | 'retired' | 'knocked_out';
+export type SessionKind = 'race' | 'sprint' | 'qualifying' | 'practice' | 'testing';
+/** Race and sprint have battles and Time to Strike; the rest rank on best laps. */
+export const isRacing = (kind: SessionKind | null | undefined) => kind === 'race' || kind === 'sprint';
 
 export interface Sector { t: number | null; flag: Flag; current: boolean }
 
@@ -9,7 +12,7 @@ export interface TowerRow {
   pos: number; num: number; tla: string; name: string; team: string; colour: string;
   state: DriverState; grid: number | null; pos_change: number | null;
   gap_s: number | null; gap_raw: string; interval_s: number | null; interval_raw: string;
-  catching: boolean; laps: number | null; pits: number;
+  catching: boolean; laps: number | null; pits: number; out_in: number | null;
   last_lap: { t: number | null; flag: Flag };
   best_lap: { t: number | null; lap: number | null; fastest: boolean };
   sectors: Sector[];
@@ -36,6 +39,7 @@ export interface View {
   feed_time: string | null;
   session: {
     event: string | null; circuit: string | null; name: string | null; type: string | null;
+    kind: SessionKind; part: number | null;
     status: string | null;
     lap: { current: number | null; total: number | null };
     track: { code: string; label: string };

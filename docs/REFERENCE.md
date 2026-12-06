@@ -23,6 +23,13 @@ really in that place (2026 Spain: Antonelli stayed "P2" after a DNF). Classifica
 (`f1_live_client.classification_from_lines`) re-ranks `Retired`/`Stopped` cars to the back, by
 laps completed; their gap and interval are NaN and the tower shows `OUT`.
 
+### Timed sessions rank on best laps
+Practice, qualifying and testing have no race gaps: the tower's gap is to the fastest time,
+interval is to the car ahead, the best lap gets its own column, and Battles and Time to Strike
+are not built (`view.session.kind`). In qualifying the gaps and best laps are the current
+segment's (`session.part`), and knocked-out cars stay where the feed puts them, dimmed, labelled
+with the segment they went out in (worked out from the cut sizes in `NoEntries`).
+
 ### A tick must stay cheap at the end of a race
 The Streamlit page re-parsed the whole recording every refresh, so its tick grew with session
 length (10s at the start of Abu Dhabi 2026, 90s by lap 45) and the page stayed permanently

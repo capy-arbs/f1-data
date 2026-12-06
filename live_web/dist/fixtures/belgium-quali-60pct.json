@@ -1,0 +1,1558 @@
+{
+ "v": 2,
+ "feed_time": "2026-07-18T14:46:22.050000Z",
+ "session": {
+  "event": "Belgian Grand Prix",
+  "circuit": "Spa-Francorchamps",
+  "name": "Qualifying",
+  "type": "Qualifying",
+  "kind": "qualifying",
+  "part": 2,
+  "status": "Started",
+  "lap": {
+   "current": null,
+   "total": null
+  },
+  "track": {
+   "code": "green",
+   "label": "Track clear"
+  },
+  "clock": {
+   "remaining_s": null,
+   "running": false
+  }
+ },
+ "tower": [
+  {
+   "pos": 1,
+   "num": 12,
+   "tla": "ANT",
+   "name": "Kimi ANTONELLI",
+   "team": "Mercedes",
+   "colour": "#00D7B6",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 0.0,
+   "gap_raw": "",
+   "interval_s": null,
+   "interval_raw": "",
+   "out_in": null,
+   "catching": false,
+   "laps": 9,
+   "pits": 2,
+   "last_lap": {
+    "t": 105.142,
+    "flag": "overall"
+   },
+   "best_lap": {
+    "t": 105.142,
+    "lap": 8,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 39.581,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 53.123,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 28.315,
+     "flag": "overall",
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 2,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 3
+    },
+    {
+     "compound": "SOFT",
+     "from": 7,
+     "to": 9,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 2,
+   "num": 16,
+   "tla": "LEC",
+   "name": "Charles LECLERC",
+   "team": "Ferrari",
+   "colour": "#ED1131",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 0.255,
+   "gap_raw": "+0.255",
+   "interval_s": 0.255,
+   "interval_raw": "+0.255",
+   "out_in": null,
+   "catching": false,
+   "laps": 9,
+   "pits": 2,
+   "last_lap": {
+    "t": 105.39699999999999,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 105.39699999999999,
+    "lap": 8,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 30.431,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": null,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 28.622,
+     "flag": null,
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 2,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 3
+    },
+    {
+     "compound": "SOFT",
+     "from": 7,
+     "to": 9,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 3,
+   "num": 1,
+   "tla": "NOR",
+   "name": "Lando NORRIS",
+   "team": "McLaren",
+   "colour": "#F47600",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 0.312,
+   "gap_raw": "+0.312",
+   "interval_s": 0.057,
+   "interval_raw": "+0.057",
+   "out_in": null,
+   "catching": false,
+   "laps": 6,
+   "pits": 1,
+   "last_lap": {
+    "t": 105.45400000000001,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 105.45400000000001,
+    "lap": 5,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": null,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 46.547,
+     "flag": "overall",
+     "current": false
+    },
+    {
+     "t": 28.703,
+     "flag": "personal",
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 2,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 4,
+   "num": 44,
+   "tla": "HAM",
+   "name": "Lewis HAMILTON",
+   "team": "Ferrari",
+   "colour": "#ED1131",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 0.401,
+   "gap_raw": "+0.401",
+   "interval_s": 0.089,
+   "interval_raw": "+0.089",
+   "out_in": null,
+   "catching": false,
+   "laps": 9,
+   "pits": 2,
+   "last_lap": {
+    "t": 105.543,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 105.543,
+    "lap": 8,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 30.398,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 46.9,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 28.566,
+     "flag": null,
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 1,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 3
+    },
+    {
+     "compound": "SOFT",
+     "from": 7,
+     "to": 9,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 5,
+   "num": 3,
+   "tla": "VER",
+   "name": "Max VERSTAPPEN",
+   "team": "Red Bull Racing",
+   "colour": "#4781D7",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 0.447,
+   "gap_raw": "+0.447",
+   "interval_s": 0.046,
+   "interval_raw": "+0.046",
+   "out_in": null,
+   "catching": false,
+   "laps": 6,
+   "pits": 1,
+   "last_lap": {
+    "t": 105.589,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 105.589,
+    "lap": 5,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": null,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 54.569,
+     "flag": "overall",
+     "current": false
+    },
+    {
+     "t": 28.647,
+     "flag": "personal",
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 2,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 6,
+   "num": 41,
+   "tla": "LIN",
+   "name": "Arvid LINDBLAD",
+   "team": "Racing Bulls",
+   "colour": "#6C98FF",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 0.487,
+   "gap_raw": "+0.487",
+   "interval_s": 0.04,
+   "interval_raw": "+0.040",
+   "out_in": null,
+   "catching": false,
+   "laps": 9,
+   "pits": 2,
+   "last_lap": {
+    "t": 105.62899999999999,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 105.62899999999999,
+    "lap": 8,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 30.266,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": null,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 28.585,
+     "flag": "personal",
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 2,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 3
+    },
+    {
+     "compound": "SOFT",
+     "from": 7,
+     "to": 9,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 7,
+   "num": 81,
+   "tla": "PIA",
+   "name": "Oscar PIASTRI",
+   "team": "McLaren",
+   "colour": "#F47600",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 0.529,
+   "gap_raw": "+0.529",
+   "interval_s": 0.042,
+   "interval_raw": "+0.042",
+   "out_in": null,
+   "catching": false,
+   "laps": 9,
+   "pits": 2,
+   "last_lap": {
+    "t": 105.67099999999999,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 105.67099999999999,
+    "lap": 8,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 30.402,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 46.482,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 28.787,
+     "flag": "personal",
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 2,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 3
+    },
+    {
+     "compound": "SOFT",
+     "from": 7,
+     "to": 9,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 8,
+   "num": 63,
+   "tla": "RUS",
+   "name": "George RUSSELL",
+   "team": "Mercedes",
+   "colour": "#00D7B6",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 0.547,
+   "gap_raw": "+0.547",
+   "interval_s": 0.018,
+   "interval_raw": "+0.018",
+   "out_in": null,
+   "catching": false,
+   "laps": 9,
+   "pits": 2,
+   "last_lap": {
+    "t": 105.689,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 105.689,
+    "lap": 8,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 38.247,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 46.726,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 28.639,
+     "flag": "personal",
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 2,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 3
+    },
+    {
+     "compound": "SOFT",
+     "from": 7,
+     "to": 9,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 9,
+   "num": 6,
+   "tla": "HAD",
+   "name": "Isack HADJAR",
+   "team": "Red Bull Racing",
+   "colour": "#4781D7",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 0.731,
+   "gap_raw": "+0.731",
+   "interval_s": 0.184,
+   "interval_raw": "+0.184",
+   "out_in": null,
+   "catching": false,
+   "laps": 6,
+   "pits": 1,
+   "last_lap": {
+    "t": 105.87299999999999,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 105.87299999999999,
+    "lap": 5,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 30.677,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 53.632,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 28.739,
+     "flag": "personal",
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 2,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 10,
+   "num": 5,
+   "tla": "BOR",
+   "name": "Gabriel BORTOLETO",
+   "team": "Audi",
+   "colour": "#F50537",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 0.94,
+   "gap_raw": "+0.940",
+   "interval_s": 0.209,
+   "interval_raw": "+0.209",
+   "out_in": null,
+   "catching": false,
+   "laps": 9,
+   "pits": 2,
+   "last_lap": {
+    "t": 106.082,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 106.082,
+    "lap": 8,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 30.643,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 46.638,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 28.801,
+     "flag": "personal",
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 2,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 3
+    },
+    {
+     "compound": "SOFT",
+     "from": 7,
+     "to": 9,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 11,
+   "num": 30,
+   "tla": "LAW",
+   "name": "Liam LAWSON",
+   "team": "Racing Bulls",
+   "colour": "#6C98FF",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 1.019,
+   "gap_raw": "+1.019",
+   "interval_s": 0.079,
+   "interval_raw": "+0.079",
+   "out_in": null,
+   "catching": false,
+   "laps": 9,
+   "pits": 2,
+   "last_lap": {
+    "t": 106.161,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 106.161,
+    "lap": 8,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": null,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 47.037,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 28.632,
+     "flag": "personal",
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 2,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 3
+    },
+    {
+     "compound": "SOFT",
+     "from": 7,
+     "to": 9,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 12,
+   "num": 10,
+   "tla": "GAS",
+   "name": "Pierre GASLY",
+   "team": "Alpine",
+   "colour": "#00A1E8",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 1.24,
+   "gap_raw": "+1.240",
+   "interval_s": 0.221,
+   "interval_raw": "+0.221",
+   "out_in": null,
+   "catching": false,
+   "laps": 9,
+   "pits": 2,
+   "last_lap": {
+    "t": 106.382,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 106.382,
+    "lap": 8,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 39.397,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": null,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 28.698,
+     "flag": "personal",
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 2,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 7,
+     "to": 9,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 13,
+   "num": 43,
+   "tla": "COL",
+   "name": "Franco COLAPINTO",
+   "team": "Alpine",
+   "colour": "#00A1E8",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 1.944,
+   "gap_raw": "+1.944",
+   "interval_s": 0.704,
+   "interval_raw": "+0.704",
+   "out_in": null,
+   "catching": false,
+   "laps": 9,
+   "pits": 2,
+   "last_lap": {
+    "t": 107.086,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 107.086,
+    "lap": 5,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": null,
+     "flag": "overall",
+     "current": false
+    },
+    {
+     "t": 47.756,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 28.768,
+     "flag": "personal",
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 2,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 7,
+     "to": 9,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 14,
+   "num": 55,
+   "tla": "SAI",
+   "name": "Carlos SAINZ",
+   "team": "Williams",
+   "colour": "#1868DB",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 2.261,
+   "gap_raw": "+2.261",
+   "interval_s": 0.317,
+   "interval_raw": "+0.317",
+   "out_in": null,
+   "catching": false,
+   "laps": 9,
+   "pits": 2,
+   "last_lap": {
+    "t": 107.40299999999999,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 107.40299999999999,
+    "lap": 5,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": null,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": null,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 28.698,
+     "flag": "personal",
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 5,
+    "new": false
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 7,
+     "to": 9,
+     "age_start": 3
+    }
+   ]
+  },
+  {
+   "pos": 15,
+   "num": 87,
+   "tla": "BEA",
+   "name": "Oliver BEARMAN",
+   "team": "Haas F1 Team",
+   "colour": "#9C9FA2",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": 2.448,
+   "gap_raw": "+2.448",
+   "interval_s": 0.187,
+   "interval_raw": "+0.187",
+   "out_in": null,
+   "catching": false,
+   "laps": 9,
+   "pits": 2,
+   "last_lap": {
+    "t": 107.59,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 107.59,
+    "lap": 5,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": null,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 47.573,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 28.89,
+     "flag": "personal",
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 5,
+    "new": false
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 7,
+     "to": 9,
+     "age_start": 3
+    }
+   ]
+  },
+  {
+   "pos": 16,
+   "num": 27,
+   "tla": "HUL",
+   "name": "Nico HULKENBERG",
+   "team": "Audi",
+   "colour": "#F50537",
+   "state": "running",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": null,
+   "gap_raw": "",
+   "interval_s": null,
+   "interval_raw": "",
+   "out_in": null,
+   "catching": false,
+   "laps": 8,
+   "pits": 2,
+   "last_lap": {
+    "t": 595.792,
+    "flag": null
+   },
+   "best_lap": {
+    "t": null,
+    "lap": null,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 30.619,
+     "flag": "personal",
+     "current": true
+    },
+    {
+     "t": 47.24,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": null,
+     "flag": "personal",
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 4,
+    "new": false
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 7,
+     "to": 8,
+     "age_start": 3
+    }
+   ]
+  },
+  {
+   "pos": 17,
+   "num": 23,
+   "tla": "ALB",
+   "name": "Alexander ALBON",
+   "team": "Williams",
+   "colour": "#1868DB",
+   "state": "knocked_out",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": null,
+   "gap_raw": "",
+   "interval_s": null,
+   "interval_raw": "",
+   "out_in": 1,
+   "catching": false,
+   "laps": 6,
+   "pits": 2,
+   "last_lap": {
+    "t": null,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 107.12,
+    "lap": 5,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": null,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": null,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": null,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 3,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 18,
+   "num": 31,
+   "tla": "OCO",
+   "name": "Esteban OCON",
+   "team": "Haas F1 Team",
+   "colour": "#9C9FA2",
+   "state": "knocked_out",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": null,
+   "gap_raw": "",
+   "interval_s": null,
+   "interval_raw": "",
+   "out_in": 1,
+   "catching": false,
+   "laps": 6,
+   "pits": 2,
+   "last_lap": {
+    "t": 273.91700000000003,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 107.801,
+    "lap": 5,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 39.104,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 47.963,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": null,
+     "flag": "personal",
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 4,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 7,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 19,
+   "num": 77,
+   "tla": "BOT",
+   "name": "Valtteri BOTTAS",
+   "team": "Cadillac",
+   "colour": "#909090",
+   "state": "knocked_out",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": null,
+   "gap_raw": "",
+   "interval_s": null,
+   "interval_raw": "",
+   "out_in": 1,
+   "catching": false,
+   "laps": 8,
+   "pits": 2,
+   "last_lap": {
+    "t": null,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 107.82300000000001,
+    "lap": 7,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 36.809,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": null,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 29.452,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 3,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 5,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 6,
+     "to": 8,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 20,
+   "num": 11,
+   "tla": "PER",
+   "name": "Sergio PEREZ",
+   "team": "Cadillac",
+   "colour": "#909090",
+   "state": "knocked_out",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": null,
+   "gap_raw": "",
+   "interval_s": null,
+   "interval_raw": "",
+   "out_in": 1,
+   "catching": false,
+   "laps": 8,
+   "pits": 2,
+   "last_lap": {
+    "t": null,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 107.971,
+    "lap": 7,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 30.734,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 48.599,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": 29.288,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 3,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 5,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 6,
+     "to": 8,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 21,
+   "num": 14,
+   "tla": "ALO",
+   "name": "Fernando ALONSO",
+   "team": "Aston Martin",
+   "colour": "#229971",
+   "state": "knocked_out",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": null,
+   "gap_raw": "",
+   "interval_s": null,
+   "interval_raw": "",
+   "out_in": 1,
+   "catching": false,
+   "laps": 6,
+   "pits": 2,
+   "last_lap": {
+    "t": null,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 110.00200000000001,
+    "lap": 5,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 37.736,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 49.299,
+     "flag": "personal",
+     "current": false
+    },
+    {
+     "t": null,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 3,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 3,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 4,
+     "to": 6,
+     "age_start": 0
+    }
+   ]
+  },
+  {
+   "pos": 22,
+   "num": 18,
+   "tla": "STR",
+   "name": "Lance STROLL",
+   "team": "Aston Martin",
+   "colour": "#229971",
+   "state": "knocked_out",
+   "grid": null,
+   "pos_change": null,
+   "gap_s": null,
+   "gap_raw": "",
+   "interval_s": null,
+   "interval_raw": "",
+   "out_in": 1,
+   "catching": false,
+   "laps": 8,
+   "pits": 3,
+   "last_lap": {
+    "t": null,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 110.17699999999999,
+    "lap": 7,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 31.829,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 49.199,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 38.195,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 3,
+    "new": true
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 2,
+     "age_start": 4
+    },
+    {
+     "compound": "SOFT",
+     "from": 3,
+     "to": 5,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 6,
+     "to": 8,
+     "age_start": 0
+    }
+   ]
+  }
+ ],
+ "battles": [],
+ "race_control": [
+  {
+   "utc": "2026-07-18T14:25:00",
+   "lap": null,
+   "category": "Flag",
+   "flag": "GREEN",
+   "message": "GREEN LIGHT - PIT EXIT OPEN"
+  },
+  {
+   "utc": "2026-07-18T14:18:10",
+   "lap": null,
+   "category": "Other",
+   "flag": null,
+   "message": "FIRST CAR TO TAKE THE FLAG - CAR 44 (HAM)"
+  },
+  {
+   "utc": "2026-07-18T14:18:00",
+   "lap": null,
+   "category": "Flag",
+   "flag": "CHEQUERED",
+   "message": "CHEQUERED FLAG"
+  },
+  {
+   "utc": "2026-07-18T14:00:00",
+   "lap": null,
+   "category": "Flag",
+   "flag": "GREEN",
+   "message": "GREEN LIGHT - PIT EXIT OPEN"
+  }
+ ],
+ "weather": {
+  "air_c": 22.0,
+  "track_c": 38.6,
+  "humidity_pct": 54.2,
+  "wind_ms": 3.1,
+  "wind_dir_deg": 299.0,
+  "rain": false
+ }
+}

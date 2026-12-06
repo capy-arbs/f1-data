@@ -150,12 +150,31 @@ def _normalize_timing_line(updates: dict) -> dict:
     place instead of replacing the whole field. Returns a shallow copy with
     only the rewritten key swapped, leaving the source dict untouched.
     """
-    sectors = updates.get("Sectors")
-    if isinstance(sectors, list):
-        updates = {**updates,
-                   "Sectors": {str(i): s for i, s in enumerate(sectors)
-                               if isinstance(s, dict)}}
+    for key in _INDEXED_FIELDS:
+        value = updates.get(key)
+        if isinstance(value, list):
+            updates = {**updates, key: {str(i): s for i, s in enumerate(value) if isinstance(s, dict)}}
     return updates
+
+
+# Fields sent as a list in the snapshot and as an index-keyed dict in deltas.
+# BestLapTimes and Stats are qualifying's per-segment (Q1/Q2/Q3) values.
+_INDEXED_FIELDS = ("Sectors", "BestLapTimes", "Stats")
+
+
+def timing_gaps(line: dict, session_part: int | None = None) -> tuple:
+    """Raw (gap, interval) strings for a merged TimingData line, whatever the
+    session. Races send GapToLeader / IntervalToPositionAhead; practice sends
+    TimeDiffToFastest / TimeDiffToPositionAhead; qualifying sends those per
+    segment under Stats, with a lowercase-t "TimeDifftoPositionAhead"."""
+    if "GapToLeader" in line or "IntervalToPositionAhead" in line:
+        return line.get("GapToLeader"), (line.get("IntervalToPositionAhead") or {}).get("Value")
+    stats = line.get("Stats")
+    if isinstance(stats, dict) and stats:
+        seg = stats.get(str(session_part - 1)) if session_part else stats[max(stats, key=int)]
+        seg = seg or {}
+        return seg.get("TimeDiffToFastest"), seg.get("TimeDifftoPositionAhead", seg.get("TimeDiffToPositionAhead"))
+    return line.get("TimeDiffToFastest"), line.get("TimeDiffToPositionAhead")
 
 
 def _collect_stint_state(timing_app_entries) -> dict[str, dict]:
@@ -331,15 +350,17 @@ def intervals_from_entries(timing, session_start) -> pd.DataFrame:
     drv_state: dict[str, dict] = {}
     rows: list[dict] = []
 
+    part = None
     for ts, data in timing:
+        part = _safe_int(data.get("SessionPart")) or part
         for drv, updates in (data.get("Lines") or {}).items():
             if drv not in drv_state:
                 drv_state[drv] = {}
-            _deep_merge(drv_state[drv], updates)
+            _deep_merge(drv_state[drv], _normalize_timing_line(updates))
             st = drv_state[drv]
 
-            gap = _parse_gap(st.get("GapToLeader"))
-            iv = _parse_gap((st.get("IntervalToPositionAhead") or {}).get("Value"))
+            gap_raw, iv_raw = timing_gaps(st, part)
+            gap, iv = _parse_gap(gap_raw), _parse_gap(iv_raw)
 
             if gap is None and _safe_int(st.get("Position")) == 1:
                 gap = 0.0

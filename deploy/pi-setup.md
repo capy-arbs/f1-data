@@ -72,7 +72,22 @@ session, `curl -s localhost:8502/api/source` should show `"recording": true`,
 `"connected": true` and a `last_record_age_s` under ~15 (heartbeats). The 45s watchdog
 reconnects a half-dead socket; `reconnects` counts how often.
 
-## 7. Box-Box Live service (tailnet only until a tunnel route is approved)
+**Pre-season testing dry run (first run of each season).** Testing is the first live feed after
+the winter, and the only full rehearsal before round 1:
+
+| When | Check | Expect |
+|---|---|---|
+| Once FastF1 lists the new season | `curl -s localhost:8502/api/source` | `next_session` is testing day 1, named `Pre-Season Testing` (`... 1`/`2` if the year has two test weeks), session `Day 1` |
+| Day 1, ~10 min before the start | the same | `"recording": true`, `"connected": true`, `last_record_age_s` under ~15 |
+| During the day | `ls /var/lib/f1-live/recordings/` | a new `<year>_Pre_Season_Testing[_N]_Day_1.txt`, growing; one file per day, never shared |
+| During the day | the public Live page | timed-session view: gaps to fastest, a best-lap column, no Battles or Time to Strike |
+| After the day | "Watch a past session" | the day is listed and replays |
+| Whole day | `journalctl -u f1-live` | reconnects explained by outages, no tracebacks |
+
+Write what happened to a `docs/` testing log for that season, the way
+`docs/RACE_LOG_2026_ABU_DHABI.md` covers its race.
+
+## 7. Box-Box Live service
 The push-based live view (`live/`, `live_web/dist`). It records every scheduled session on its
 own into `/var/lib/f1-live/recordings/` (append-only, one file per session) and serves
 `http://astrova-pi:8502`. Runs from the same checkout and venv as the Streamlit app.

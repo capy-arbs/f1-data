@@ -67,7 +67,7 @@ def test_endpoints(source):
         while (r := client.get("/api/view")).status_code == 503 and time.monotonic() < deadline:
             time.sleep(0.05)
         assert r.status_code == 200
-        assert r.json()["v"] == 1
+        assert r.json()["v"] == 2
 
         status = client.post("/api/replay", json={"speed": 5, "paused": True}).json()
         assert status["speed"] == 5 and status["paused"] is True

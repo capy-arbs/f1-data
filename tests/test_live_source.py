@@ -93,6 +93,48 @@ def test_sessions_from_schedule_uses_utc_and_skips_blanks():
     assert got[2].key == "2026|Test Grand Prix|Race"
 
 
+def _testing_event(start):
+    days = [pd.Timestamp(start) + pd.Timedelta(days=d) for d in range(3)]
+    return {"EventName": "Pre-Season Testing", "EventFormat": "testing",
+            **{f"Session{i}": f"Practice {i}" for i in (1, 2, 3)},
+            **{f"Session{i}DateUtc": days[i - 1] for i in (1, 2, 3)},
+            "Session4": "", "Session4DateUtc": pd.NaT, "Session5": "", "Session5DateUtc": pd.NaT}
+
+
+def test_two_testing_weeks_get_distinct_sessions():
+    # 2026's real shape: two events both called "Pre-Season Testing", each with
+    # "Practice 1-3". Without renaming, week 2 would append to week 1's files.
+    race = {"EventName": "Australian Grand Prix", "EventFormat": "conventional",
+            "Session1": "Practice 1", "Session1DateUtc": pd.Timestamp("2026-03-06 01:30"),
+            "Session2": "Race", "Session2DateUtc": pd.Timestamp("2026-03-08 04:00"),
+            "Session3": "", "Session3DateUtc": pd.NaT, "Session4": "", "Session4DateUtc": pd.NaT,
+            "Session5": "", "Session5DateUtc": pd.NaT}
+    sched = pd.DataFrame([_testing_event("2026-02-18 07:00"), _testing_event("2026-02-11 07:00"), race])
+    got = sessions_from_schedule(sched)
+    tests = [s for s in got if s.testing]
+    assert [s.key for s in tests] == [
+        "2026|Pre-Season Testing 1|Day 1", "2026|Pre-Season Testing 1|Day 2", "2026|Pre-Season Testing 1|Day 3",
+        "2026|Pre-Season Testing 2|Day 1", "2026|Pre-Season Testing 2|Day 2", "2026|Pre-Season Testing 2|Day 3",
+    ]
+    assert len({s.slug for s in got}) == len(got)
+    assert tests[0].start == pd.Timestamp("2026-02-11 07:00")          # numbered by date, not row order
+    assert all(s.kind == "testing" and s.end - s.start == pd.Timedelta(hours=9.5) for s in tests)
+    assert [s.kind for s in got if not s.testing] == ["practice", "race"]
+    assert [s.end - s.start for s in got if not s.testing] == [pd.Timedelta(hours=2), pd.Timedelta(hours=3)]
+
+
+def test_single_testing_week_keeps_its_name():
+    got = sessions_from_schedule(pd.DataFrame([_testing_event("2027-02-24 07:00")]))
+    assert [s.key for s in got] == [f"2027|Pre-Season Testing|Day {d}" for d in (1, 2, 3)]
+
+
+def test_session_kinds():
+    kinds = {n: Session("k", "E", n, pd.Timestamp("2026-01-01")).kind for n in
+             ("Practice 1", "Qualifying", "Sprint Qualifying", "Sprint Shootout", "Sprint", "Race")}
+    assert kinds == {"Practice 1": "practice", "Qualifying": "qualifying", "Sprint Qualifying": "qualifying",
+                     "Sprint Shootout": "qualifying", "Sprint": "sprint", "Race": "race"}
+
+
 def test_live_window():
     assert current_session([FP2, RACE], FP2.start - LEAD_TIME) == FP2
     assert current_session([FP2, RACE], FP2.start - LEAD_TIME - pd.Timedelta(seconds=1)) is None

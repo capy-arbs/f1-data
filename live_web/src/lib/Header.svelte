@@ -15,7 +15,12 @@
     <h1>{s.name ?? ''}</h1>
   </div>
 
-  {#if s.lap.current != null}
+  {#if s.part}
+    <p class="lap mono">
+      <span class="lbl">Segment</span>
+      <strong>Q{s.part}</strong>
+    </p>
+  {:else if s.lap.current != null}
     <p class="lap mono">
       <span class="visually-hidden">Lap {s.lap.current}{s.lap.total ? ` of ${s.lap.total}` : ''}</span>
       <span class="lbl" aria-hidden="true">Lap</span>

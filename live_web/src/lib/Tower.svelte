@@ -1,6 +1,6 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
-  import type { TowerRow } from './types';
+  import { isRacing, type SessionKind, type TowerRow } from './types';
   import { COMPOUND_LETTER, gapText, lapTime } from './format';
   import { motionMs } from './motion';
 
@@ -8,13 +8,20 @@
     rows,
     highlight = [],
     moved = {},
-  }: { rows: TowerRow[]; highlight?: number[]; moved?: Record<number, 'gained' | 'lost'> } = $props();
+    kind = 'race',
+  }: { rows: TowerRow[]; highlight?: number[]; moved?: Record<number, 'gained' | 'lost'>; kind?: SessionKind } = $props();
+
+  // Practice, qualifying and testing rank on best laps: gaps are to the
+  // fastest time, and there are no grid places or race stops to show.
+  const racing = $derived(isRacing(kind));
 
   let mode = $state<'gap' | 'interval'>('interval');
 
   const STATE_LABEL: Record<string, string> = {
     pit: 'In pit lane', pit_out: 'Out lap', lapped: 'Lapped', retired: 'Retired',
   };
+  const stateLabel = (row: TowerRow) =>
+    row.state === 'knocked_out' ? (row.out_in ? `Out in Q${row.out_in}` : 'Knocked out') : STATE_LABEL[row.state];
 </script>
 
 <section class="tower" aria-labelledby="tower-title">
@@ -22,23 +29,28 @@
     <h2 class="section" id="tower-title">Timing</h2>
     <div class="toggle" role="group" aria-label="Gap column shows">
       <button type="button" aria-pressed={mode === 'interval'} onclick={() => (mode = 'interval')}>Interval</button>
-      <button type="button" aria-pressed={mode === 'gap'} onclick={() => (mode = 'gap')}>Leader</button>
+      <button type="button" aria-pressed={mode === 'gap'} onclick={() => (mode = 'gap')}>{racing ? 'Leader' : 'Fastest'}</button>
     </div>
   </div>
 
   <div class="scroll">
-  <table>
+  <table class:timed={!racing}>
     <caption class="visually-hidden">Live running order</caption>
     <thead>
       <tr>
         <th scope="col" class="c-pos">Pos</th>
         <th scope="col" class="c-drv">Driver</th>
         <th scope="col" class="c-gap">{mode === 'interval' ? 'Interval' : 'Gap'}</th>
+        {#if !racing}<th scope="col" class="c-best">Best lap</th>{/if}
         <th scope="col" class="c-last">Last lap</th>
         <th scope="col" class="c-sec"><span aria-hidden="true">S1 S2 S3</span><span class="visually-hidden">Sectors</span></th>
         <th scope="col" class="c-tyre">Tyre</th>
-        <th scope="col" class="c-pits">Stops</th>
-        <th scope="col" class="c-chg"><abbr title="Places gained or lost since the start">+/-</abbr></th>
+        {#if racing}
+          <th scope="col" class="c-pits">Stops</th>
+          <th scope="col" class="c-chg"><abbr title="Places gained or lost since the start">+/-</abbr></th>
+        {:else}
+          <th scope="col" class="c-pits">Laps</th>
+        {/if}
       </tr>
     </thead>
     <tbody>
@@ -55,15 +67,18 @@
           <th scope="row" class="c-drv"><div class="cell">
             <span class="bar" aria-hidden="true"></span>
             <span class="tla">{row.tla}</span>
-            {#if row.best_lap.fastest}<span class="fl" title="Fastest lap of the race: {lapTime(row.best_lap.t)}">FL<span class="visually-hidden">, fastest lap {lapTime(row.best_lap.t)}</span></span>{/if}
+            {#if row.best_lap.fastest && racing}<span class="fl" title="Fastest lap of the race: {lapTime(row.best_lap.t)}">FL<span class="visually-hidden">, fastest lap {lapTime(row.best_lap.t)}</span></span>{/if}
             <span class="team">{row.team}</span>
-            {#if STATE_LABEL[row.state]}
-              <span class="badge badge-{row.state}">{STATE_LABEL[row.state]}</span>
+            {#if stateLabel(row)}
+              <span class="badge badge-{row.state}">{stateLabel(row)}</span>
             {/if}
           </div></th>
           <td class="c-gap mono" class:catching={row.catching && mode === 'interval'}>
-            {gapText(row, mode)}
+            {gapText(row, mode, racing)}
           </td>
+          {#if !racing}
+            <td class="c-best mono" class:flag-overall={row.best_lap.fastest}>{lapTime(row.best_lap.t)}</td>
+          {/if}
           <td class="c-last mono flag-{row.last_lap.flag}">
             {lapTime(row.last_lap.t)}
           </td>
@@ -90,6 +105,9 @@
               <span class="visually-hidden">{row.tyre.compound}, {row.tyre.age} laps old</span>
             {/if}
           </div></td>
+          {#if !racing}
+          <td class="c-pits mono">{row.laps ?? ''}</td>
+          {:else}
           <td class="c-pits mono">{row.pits || ''}</td>
           <td class="c-chg mono">
             {#if row.pos_change != null && row.pos_change !== 0 && row.state !== 'retired'}
@@ -99,6 +117,7 @@
               </span>
             {/if}
           </td>
+          {/if}
         </tr>
       {/each}
     </tbody>
@@ -146,10 +165,12 @@
   .badge-pit, .badge-pit_out { color: var(--amber); }
   .badge-lapped { color: var(--text-muted); }
   .badge-retired { color: var(--loss); }
+  .badge-knocked_out { color: var(--text-muted); }
 
   .c-gap { text-align: right; min-width: 6rem; }
   .c-gap.catching { color: var(--green); }
-  .c-last { text-align: right; }
+  .c-last, .c-best { text-align: right; }
+  .c-best { font-weight: 600; }
   .flag-overall { color: var(--purple); }
   .flag-personal { color: var(--green); }
   .scroll { overflow-x: auto; container-type: inline-size; }
@@ -157,7 +178,7 @@
      narrow window (or framed inside Box-Box) the team name goes first; the
      colour bar still shows the team. */
   @container (max-width: 44rem) {
-    .team { display: none; }
+    .team, .timed .c-pits { display: none; }
   }
   .fl {
     font-size: 0.625rem; font-weight: 700; color: var(--bg);
@@ -185,8 +206,8 @@
   .up { color: var(--green); }
   .down { color: var(--loss); }
 
-  tr.state-retired { color: var(--text-muted); }
-  tr.state-retired .bar { background: var(--line); }
+  tr.state-retired, tr.state-knocked_out { color: var(--text-muted); }
+  tr.state-retired .bar, tr.state-knocked_out .bar { background: var(--line); }
 
   @media (max-width: 48rem) {
     .team, .c-sec, .c-pits { display: none; }
