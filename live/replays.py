@@ -173,7 +173,10 @@ class ReplayManager:
         except KeyError:
             raise ReplayError(404, f"No recording {rec_id!r}") from None
         start = lap if lap in recording.lap_starts else None
-        source = await asyncio.to_thread(ReplaySource, recording, 1.0, start)
+        # Qualifying has no laps; open it at Q1's green light, not in the
+        # quarter hour of empty garage before it.
+        segment = 1 if start is None and 1 in recording.segment_starts else None
+        source = await asyncio.to_thread(ReplaySource, recording, 1.0, start, segment)
         hub = Hub(source, self.tick_s)
         replay = Replay(secrets.token_urlsafe(9), rec_id, hub, asyncio.create_task(hub.run()))
         self.replays[replay.id] = replay

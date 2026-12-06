@@ -114,6 +114,22 @@ def lap_start_times(records: list[Record], times: list[pd.Timestamp] | None = No
     return starts
 
 
+def segment_start_times(records: list[Record], times: list[pd.Timestamp] | None = None) -> dict[int, pd.Timestamp]:
+    """When each qualifying segment went green: the first ``SessionStatus``
+    "Started" after ``TimingData.SessionPart`` moves to it. A red-flag restart
+    within a segment doesn't move its start. Empty for other sessions."""
+    starts: dict[int, pd.Timestamp] = {}
+    part = None
+    for i, r in enumerate(records):
+        if not r.ts:
+            continue
+        if r.topic == "TimingData" and isinstance(r.data.get("SessionPart"), int):
+            part = r.data["SessionPart"]
+        elif r.topic == "SessionStatus" and r.data.get("Status") == "Started" and part and part not in starts:
+            starts[part] = times[i] if times is not None else r.time
+    return starts
+
+
 def due_times(records: list[Record], times: list[pd.Timestamp] | None = None) -> list[pd.Timestamp]:
     """When each record is due in playback: its own timestamp, made monotonic
     with a running max (a few records carry stale stamps; without this one of
@@ -141,6 +157,7 @@ class Recording:
     times: list[pd.Timestamp]
     due: list[pd.Timestamp]
     lap_starts: dict[int, pd.Timestamp]
+    segment_starts: dict[int, pd.Timestamp] = field(default_factory=dict)
     # Record index -> state with records[:index] folded. Read-only once stored.
     checkpoints: dict[int, FeedState] = field(default_factory=dict, compare=False)
 
@@ -148,7 +165,8 @@ class Recording:
     def load(cls, path: str, cache_dir: str | None = None) -> Recording:
         records = _load_cached(path, cache_dir)
         times = _parse_times(records)
-        return cls(path, records, times, due_times(records, times), lap_start_times(records, times))
+        return cls(path, records, times, due_times(records, times), lap_start_times(records, times),
+                   segment_start_times(records, times))
 
     def index_at(self, t: pd.Timestamp) -> int:
         """How many records are due at or before ``t``."""

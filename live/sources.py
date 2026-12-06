@@ -33,6 +33,7 @@ class ReplayStatus:
     feed_time: str | None
     progress: float          # 0..1 through the recording
     laps: list[int]          # seekable laps
+    segments: list[int]      # seekable qualifying segments (1-3)
     finished: bool
 
 
@@ -46,7 +47,8 @@ class ReplaySource:
     checkpoint at or before the target, or from the start.
     """
 
-    def __init__(self, recording: Recording | str, speed: float = 1.0, start_lap: int | None = None):
+    def __init__(self, recording: Recording | str, speed: float = 1.0, start_lap: int | None = None,
+                 start_segment: int | None = None):
         if isinstance(recording, str):
             recording = Recording.load(recording)
         self.recording = recording
@@ -63,6 +65,8 @@ class ReplaySource:
         self._reset()
         if start_lap is not None:
             self.seek_lap(start_lap)
+        elif start_segment is not None:
+            self.seek_segment(start_segment)
 
     def _reset(self) -> None:
         self.state = FeedState()
@@ -114,6 +118,11 @@ class ReplaySource:
             raise ValueError(f"lap {lap} not in recording")
         self.seek(self._lap_starts[lap])
 
+    def seek_segment(self, part: int) -> None:
+        if part not in self.recording.segment_starts:
+            raise ValueError(f"Q{part} not in recording")
+        self.seek(self.recording.segment_starts[part])
+
     def set(self, speed: float | None = None, paused: bool | None = None) -> None:
         with self._lock:
             self._wall = time.monotonic()
@@ -130,6 +139,7 @@ class ReplaySource:
             feed_time=None if ft is pd.NaT else ft.isoformat() + "Z",
             progress=self._i / max(1, len(self.records)),
             laps=sorted(self._lap_starts),
+            segments=sorted(self.recording.segment_starts),
             finished=self._i >= len(self.records),
         )
 
