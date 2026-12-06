@@ -9,6 +9,10 @@ Fixed, Removed.
 
 ## Unreleased
 
+### Added
+- Box-Box Live records pre-season testing days, each under its own name (2026's two test
+  weeks would otherwise have shared one recording).
+
 ## 2026-12-06
 
 Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHABI.md`.

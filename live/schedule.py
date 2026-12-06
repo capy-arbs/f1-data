@@ -20,6 +20,8 @@ logger = logging.getLogger(__name__)
 # suspended race). Practice and qualifying are an hour plus buffer.
 LIVE_DURATIONS_H = {"Race": 3.0, "Sprint": 1.5}
 DEFAULT_DURATION_H = 2.0
+# Pre-season testing days run ~9h from the scheduled start.
+TESTING_DURATION_H = 9.5
 # Connect this early so the pre-session snapshot (grid, driver list, weather)
 # is in the recording before the lights.
 LEAD_TIME = pd.Timedelta(minutes=10)
@@ -27,13 +29,27 @@ LEAD_TIME = pd.Timedelta(minutes=10)
 
 @dataclass(frozen=True)
 class Session:
-    key: str            # "2026|Abu Dhabi Grand Prix|Race", data/live.py's format
+    key: str            # "2026|Abu Dhabi Grand Prix|Race"; also names the recording
     event: str
     name: str
     start: pd.Timestamp  # UTC, tz-naive
+    testing: bool = False
+
+    @property
+    def kind(self) -> str:
+        """race, sprint, qualifying, practice or testing."""
+        if self.testing:
+            return "testing"
+        if self.name in ("Race", "Sprint"):
+            return self.name.lower()
+        if "Qualifying" in self.name or "Shootout" in self.name:
+            return "qualifying"
+        return "practice"
 
     @property
     def end(self) -> pd.Timestamp:
+        if self.testing:
+            return self.start + pd.Timedelta(hours=TESTING_DURATION_H)
         return self.start + pd.Timedelta(hours=LIVE_DURATIONS_H.get(self.name, DEFAULT_DURATION_H))
 
     def is_live(self, now: pd.Timestamp) -> bool:
@@ -44,19 +60,40 @@ class Session:
         return "".join(c if c.isalnum() else "_" for c in self.key)
 
 
+def _utc(ts) -> pd.Timestamp:
+    ts = pd.Timestamp(ts)
+    return ts.tz_convert("UTC").tz_localize(None) if ts.tzinfo is not None else ts
+
+
+def _testing_names(sched: pd.DataFrame) -> dict:
+    """Distinct names for testing events. FastF1 calls every test "Pre-Season
+    Testing" with sessions "Practice 1-3" (2026 had two such weeks), which
+    would give both weeks the same session keys and so the same recording."""
+    tests = [(i, evt) for i, evt in sched.iterrows() if evt.get("EventFormat") == "testing"]
+    tests.sort(key=lambda t: min((_utc(t[1][f"Session{n}DateUtc"]) for n in range(1, 6)
+                                  if not pd.isna(t[1].get(f"Session{n}DateUtc"))), default=pd.Timestamp.max))
+    numbered = len(tests) > 1
+    return {i: f"{evt['EventName']} {k}" if numbered else str(evt["EventName"])
+            for k, (i, evt) in enumerate(tests, start=1)}
+
+
 def sessions_from_schedule(sched: pd.DataFrame) -> list[Session]:
+    testing = _testing_names(sched)
     out = []
-    for _, evt in sched.iterrows():
+    for idx, evt in sched.iterrows():
+        day = 0
         for i in range(1, 6):
             name, start = evt.get(f"Session{i}"), evt.get(f"Session{i}DateUtc")
             if not isinstance(name, str) or not name or pd.isna(start):
                 continue
-            start = pd.Timestamp(start)
-            if start.tzinfo is not None:
-                start = start.tz_convert("UTC").tz_localize(None)
+            start = _utc(start)
+            event = testing.get(idx, str(evt["EventName"]))
+            if idx in testing:
+                day += 1
+                name = f"Day {day}"
             out.append(Session(
-                key=f"{start.year}|{evt['EventName']}|{name}",
-                event=str(evt["EventName"]), name=name, start=start,
+                key=f"{start.year}|{event}|{name}",
+                event=event, name=name, start=start, testing=idx in testing,
             ))
     return sorted(out, key=lambda s: s.start)
 
@@ -69,7 +106,7 @@ def load_sessions(years: list[int]) -> list[Session]:
     out: list[Session] = []
     for year in years:
         try:
-            sched = fastf1.get_event_schedule(year, include_testing=False)
+            sched = fastf1.get_event_schedule(year, include_testing=True)
         except Exception as exc:
             logger.warning("No %s schedule: %s", year, exc)
             continue
