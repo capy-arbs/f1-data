@@ -22,20 +22,24 @@ POINT_SYSTEMS = {
 
 # Team colors — current + historical constructors
 TEAM_COLORS = {
-    # Current grid (2024-2026)
-    "red_bull": "#3671C6",
-    "ferrari": "#E8002D",
-    "mercedes": "#27F4D2",
-    "mclaren": "#FF8000",
+    # Current grid: F1's 2026 timing-feed colours (what Box-Box Live and the
+    # broadcast use), except where two teams were near-identical. Audi (feed
+    # #F50537, vs Ferrari #ED1131), Cadillac (feed #909090, vs Haas #9C9FA2)
+    # and Racing Bulls (feed #6C98FF, vs Red Bull #4781D7) are moved to a
+    # livery shade so every pair is at least CIELAB dE 21 apart and all clear
+    # 3:1 on the page background.
+    "red_bull": "#4781D7",
+    "ferrari": "#ED1131",
+    "mercedes": "#00D7B6",
+    "mclaren": "#F47600",
     "aston_martin": "#229971",
-    "alpine": "#FF87BC",
-    "williams": "#64C4FF",
-    "haas": "#B6BABD",
-    "rb": "#6692FF",
+    "alpine": "#00A1E8",
+    "williams": "#1868DB",
+    "haas": "#9C9FA2",
+    "rb": "#B9CCFF",
+    "audi": "#FF5C8A",
+    "cadillac": "#E8E8E8",
     "sauber": "#52E252",
-    # 2026 entrants
-    "audi": "#F50537",      # Audi crimson (per OpenF1 broadcast metadata)
-    "cadillac": "#1B2A4E",  # Cadillac brand navy — distinct from Red Bull/Williams blues
     # Recent / rebranded
     "alphatauri": "#4E7C9B",
     "alfa": "#B12025",

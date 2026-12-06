@@ -110,9 +110,10 @@ def get_position_progression(season: int) -> pd.DataFrame:
         rows = conn.execute(
             """
             SELECT ds.round, d.code, d.family_name, ds.position, ds.points,
-                   ds.constructor_id
+                   ds.constructor_id, c.name AS constructor_name
             FROM driver_standings ds
             JOIN drivers d ON ds.driver_id = d.driver_id
+            LEFT JOIN constructors c ON c.constructor_id = ds.constructor_id
             WHERE ds.season=?
             ORDER BY ds.round, ds.position
             """,
