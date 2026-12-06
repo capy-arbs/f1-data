@@ -9,6 +9,8 @@ Fixed, Removed.
 
 ## Unreleased
 
+## 2026-12-07
+
 ### Changed
 - Team colours follow F1's 2026 timing feed (Alpine is blue, not pink), with Audi, Cadillac and
   Racing Bulls moved to a livery shade so no two teams look alike.
