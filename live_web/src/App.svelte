@@ -241,6 +241,7 @@
     <div class="main-col">
       <div id="timing" tabindex="-1"><Tower rows={view.tower} highlight={favourites} {moved} /></div>
       {#if !fixtureMode}<StrikeDetail rows={view.tower} pair={strikePair} onpair={setPair} endpoint="{api}/strike" />{/if}
+      <Strategy rows={view.tower} totalLaps={view.session.lap.total} currentLap={sessionEnded ? null : view.session.lap.current} highlight={favourites} />
     </div>
     <aside class="side">
       <Battles battles={view.battles} rows={view.tower} {favourites} onfavourites={setFavourites}
@@ -248,7 +249,6 @@
       <RaceControl messages={view.race_control} />
     </aside>
   </main>
-  <Strategy rows={view.tower} totalLaps={view.session.lap.total} currentLap={sessionEnded ? null : view.session.lap.current} highlight={favourites} />
 {:else if error}
   <p class="error" role="alert">Could not load data: {error}</p>
 {:else}

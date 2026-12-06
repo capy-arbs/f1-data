@@ -61,15 +61,15 @@
 </section>
 
 <style>
-  .strategy { padding: 0 var(--space-6) var(--space-6); max-width: 100rem; margin: 0 auto; }
+  .strategy { min-width: 0; }
   .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
   .legend { margin: 0 0 var(--space-2); font-size: 0.75rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: var(--space-2); }
   .swatch { display: inline-block; width: 1.25rem; height: 0.75rem; border-radius: 0.1875rem; background-color: var(--tyre-medium); }
   .swatch.used { background-image: repeating-linear-gradient(135deg, transparent 0 0.25rem, rgb(0 0 0 / 0.22) 0.25rem 0.375rem); }
-  .chart { display: grid; gap: 0.1875rem; }
-  .axis, .row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: var(--space-2); }
-  .track { position: relative; height: 1.125rem; }
-  .axis .track { height: 1rem; }
+  .chart { display: grid; gap: 0.125rem; }
+  .axis, .row { display: grid; grid-template-columns: 4rem minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+  .track { position: relative; height: 0.875rem; }
+  .axis .track { height: 0.875rem; }
   /* current-lap marker, drawn on every row so it reads as one line */
   .chart.no-now .rows .track::after { display: none; }
   .rows .track::after {
@@ -77,8 +77,8 @@
     width: 0.125rem; background: var(--red); opacity: 0.8;
   }
   .tick { position: absolute; transform: translateX(-50%); font-size: 0.6875rem; color: var(--text-muted); }
-  .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1875rem; }
-  .lbl { font-weight: 700; font-size: 0.8125rem; letter-spacing: 0.04em; display: inline-flex; gap: var(--space-2); }
+  .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.125rem; }
+  .lbl { font-weight: 700; font-size: 0.75rem; line-height: 1; letter-spacing: 0.04em; display: inline-flex; gap: var(--space-2); }
   .pos { color: var(--text-muted); font-weight: 400; min-width: 1.25rem; text-align: right; }
   .row.hl .lbl { text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 0.3em; text-decoration-thickness: 0.125rem; }
   .row.out .lbl { color: var(--text-muted); }
@@ -86,7 +86,7 @@
   .stint {
     position: absolute; top: 0; bottom: 0; border-radius: 0.1875rem;
     display: flex; align-items: center; justify-content: center;
-    font-size: 0.6875rem; font-weight: 800; color: #0a0b0f;
+    font-size: 0.625rem; font-weight: 800; color: #0a0b0f;
     border-right: 0.125rem solid var(--bg);
   }
   .stint.used { background-image: repeating-linear-gradient(135deg, transparent 0 0.25rem, rgb(0 0 0 / 0.22) 0.25rem 0.375rem); }
@@ -97,5 +97,4 @@
   .tyre-wet { background-color: var(--tyre-wet); }
   .tyre-unknown { background-color: var(--line); color: var(--text); }
 
-  @media (max-width: 64rem) { .strategy { padding: 0 var(--space-4) var(--space-4); } }
 </style>
