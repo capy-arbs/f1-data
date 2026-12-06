@@ -24,6 +24,10 @@ Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHAB
   --live DIR` connects from the F1 schedule, keeps one append-only recording per session,
   reconnects a silent feed after 45s and survives restarts mid-session. Between sessions the
   page shows the next one. Measured on the Pi: 8% of one core at 1x with a viewer.
+- Box-Box Live battle cards stay in position order (fight for P1, then P2, ...) and no
+  longer re-sort as gaps change. "Choose drivers" limits them to the fights involving your
+  drivers and highlights those drivers in the tower; the choice is remembered. Replaces the
+  per-pair pin.
 
 ### Fixed
 - Live view cost no longer grows with session length (bug 11): `data/feed_state.py` folds each

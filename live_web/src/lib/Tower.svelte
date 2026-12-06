@@ -123,6 +123,7 @@
   }
   tbody tr { background: var(--surface); height: var(--row-h); transition: background-color var(--motion-fade); }
   tbody tr.hl { background: var(--surface-2); }
+  tbody tr.hl .tla { text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 0.3em; text-decoration-thickness: 0.125rem; }
   /* Overtake flash: a coloured inset edge that fades out. Colour is decorative;
      the change is also announced through the live region. */
   tbody tr.gained > :first-child { box-shadow: inset 0.25rem 0 0 var(--green); }
