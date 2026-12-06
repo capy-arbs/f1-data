@@ -9,6 +9,8 @@ Fixed, Removed.
 
 ## Unreleased
 
+## 2026-12-06 (later)
+
 ### Added
 - Box-Box Live records pre-season testing days, each under its own name (2026's two test
   weeks would otherwise have shared one recording).
