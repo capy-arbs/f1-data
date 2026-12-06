@@ -177,3 +177,34 @@ def test_json_cache_round_trips_and_follows_the_source(tmp_path):
 
     (cache / "rec.json").write_text("not json\n")                 # corrupt cache: reparsed
     assert len(Recording.load(str(src), cache_dir=str(cache)).records) == len(plain.records) + 1
+
+
+# -- Qualifying: no laps, so replays seek by segment ---------------------------
+
+QUALI = os.path.join(os.path.dirname(__file__), "fixtures", "signalr_quali_sample.txt")
+
+
+def test_qualifying_segments_are_green_lights():
+    import pandas as pd
+    rec = Recording.load(QUALI)
+    assert rec.lap_starts == {}
+    # Q3's red-flag restart (15:18) doesn't move the segment start.
+    assert rec.segment_starts == {p: pd.Timestamp(t) for p, t in (
+        (1, "2026-07-18 14:14:19.693"), (2, "2026-07-18 14:39:19.728"), (3, "2026-07-18 15:04:19.689"))}
+    src = ReplaySource(rec)
+    src.seek_segment(2)
+    assert src.state.session_part == 2 and src.status().segments == [1, 2, 3]
+    with pytest.raises(ValueError):
+        src.seek_segment(4)
+
+
+def test_qualifying_replay_opens_at_q1_and_jumps_by_segment(tmp_path):
+    shutil.copy(QUALI, tmp_path / "2026_Belgian_Grand_Prix_Qualifying.txt")
+    src = LiveSource(str(tmp_path), sessions_loader=lambda years: [])
+    with TestClient(create_app(src, tick_s=0.05)) as client:
+        rid = client.post("/api/replays", json={"recording": "2026_Belgian_Grand_Prix_Qualifying"}).json()["id"]
+        status = client.get(f"/api/replays/{rid}").json()
+        assert status["segments"] == [1, 2, 3] and status["laps"] == []
+        assert status["feed_time"] >= "2026-07-18T14:14:19"           # not the garage before Q1
+        assert client.post(f"/api/replays/{rid}", json={"segment": 3, "paused": True}).json()["feed_time"] >= "2026-07-18T15:04:19"
+        assert client.post(f"/api/replays/{rid}", json={"segment": 9}).status_code == 400

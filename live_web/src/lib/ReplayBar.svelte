@@ -1,7 +1,7 @@
 <script lang="ts">
   type Status = {
     speed: number; paused: boolean; feed_time: string | null; progress: number;
-    laps: number[]; finished: boolean; build_ms: number;
+    laps: number[]; segments: number[]; finished: boolean; build_ms: number;
   };
 
   let {
@@ -42,6 +42,16 @@
         <button type="button" aria-pressed={status.speed === s} onclick={() => send({ speed: s })}>{s}x</button>
       {/each}
     </div>
+    {#if status.segments.length}
+    <label>
+      Jump to segment
+      <select onchange={(e) => send({ segment: Number((e.currentTarget as HTMLSelectElement).value) })}>
+        <option value="" selected disabled>–</option>
+        {#each status.segments as part (part)}<option value={part}>Q{part}</option>{/each}
+      </select>
+    </label>
+    {/if}
+    {#if status.laps.length}
     <label>
       Jump to lap
       <select onchange={(e) => send({ lap: Number((e.currentTarget as HTMLSelectElement).value) })}>
@@ -49,6 +59,7 @@
         {#each status.laps as lap (lap)}<option value={lap}>{lap}</option>{/each}
       </select>
     </label>
+    {/if}
     <progress max="1" value={status.progress} aria-label="Position in recording"></progress>
     <span class="meta mono">{status.finished ? 'End of recording' : `view ${status.build_ms.toFixed(0)} ms`}</span>
     {#if onexit}<button type="button" class="exit" onclick={onexit}>Back to live</button>{/if}

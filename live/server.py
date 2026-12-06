@@ -49,13 +49,14 @@ def source_status(source: Source) -> dict:
 
 
 async def _control(source: ReplaySource, request: Request) -> JSONResponse | None:
-    """Apply a replay control body ({lap, speed, paused}); an error response or None."""
+    """Apply a replay control body ({lap | segment, speed, paused}); an error response or None."""
     body = await request.json()
-    if "lap" in body:
-        try:
-            await asyncio.to_thread(source.seek_lap, int(body["lap"]))
-        except ValueError as e:
-            return JSONResponse({"error": str(e)}, status_code=400)
+    for key, seek in (("lap", source.seek_lap), ("segment", source.seek_segment)):
+        if key in body:
+            try:
+                await asyncio.to_thread(seek, int(body[key]))
+            except ValueError as e:
+                return JSONResponse({"error": str(e)}, status_code=400)
     source.set(speed=body.get("speed"), paused=body.get("paused"))
     return None
 

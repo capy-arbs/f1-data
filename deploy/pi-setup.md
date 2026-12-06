@@ -105,6 +105,11 @@ curl -s localhost:8502/api/source     # {"mode": "live", "next_session": {...}, 
 Logs: `journalctl -u f1-live -f`. Between sessions the page shows the next session; it goes
 live on its own. A restart mid-session rebuilds state from that session's recording.
 
+Recordings that weren't captured live can be added the same way. 2026 Belgian GP qualifying came
+from F1's archive via the FastF1 HTTP cache (`tools/jsonstream_to_recording.py`; timestamps are
+rebuilt from SessionInfo): `scp` it in as root, then `chown f1dash:f1dash` and `chmod 640` to
+match the live ones.
+
 Only this service records the feed. Recordings are never truncated, and the same directory is the in-app past-sessions
 list: any `*.txt` SignalR recording dropped in there (owned by `f1dash`) shows up under
 "Watch a past session". Each viewer gets their own replay (at most 4, closed after a minute
