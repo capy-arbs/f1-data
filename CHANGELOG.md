@@ -12,6 +12,14 @@ Fixed, Removed.
 ### Added
 - Box-Box Live tyre strategy chart: every driver's stints by lap, coloured by compound, with
   used sets striped and the current lap marked. Your chosen drivers are underlined.
+- Box-Box Live Time to Strike for any two drivers, not just neighbours: pace, tyre wear,
+  tyres and the reasons behind the confidence rating. "Details" on a battle card opens it.
+  The gap between non-adjacent cars adds up the intervals between them, so it still works
+  when a lapped car sits in between.
+
+### Fixed
+- Time-to-Strike notes said a target whose tyres fade faster makes the gap widen; it
+  shrinks. A chaser that is currently slower no longer gets a "+-0.40 s/lap" advantage note.
 
 ## 2026-12-06
 

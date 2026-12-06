@@ -33,7 +33,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from live.sources import LiveSource, ReplaySource
-from live.view_model import ViewCache, build_view
+from live.view_model import ViewCache, build_view, strike_detail
 
 DIST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "live_web", "dist")
 HEARTBEAT_S = 15.0
@@ -128,6 +128,18 @@ def create_app(source: Source, tick_s: float = 0.5) -> Starlette:
     async def status(_: Request) -> JSONResponse:
         return JSONResponse({**source_status(source), "build_ms": round(hub.build_ms, 1)})
 
+    async def strike(request: Request) -> JSONResponse:
+        try:
+            chaser, target = int(request.query_params["chaser"]), int(request.query_params["target"])
+        except (KeyError, ValueError):
+            return JSONResponse({"error": "chaser and target car numbers required"}, status_code=400)
+
+        def compute() -> dict:
+            with source.lock():
+                return strike_detail(source.state, chaser, target)
+
+        return JSONResponse(await asyncio.to_thread(compute))
+
     async def replay(request: Request) -> JSONResponse:
         if request.method == "POST":
             body = await request.json()
@@ -143,6 +155,7 @@ def create_app(source: Source, tick_s: float = 0.5) -> Starlette:
         Route("/api/stream", stream),
         Route("/api/view", view),
         Route("/api/source", status),
+        Route("/api/strike", strike),
     ]
     if isinstance(source, ReplaySource):
         routes.append(Route("/api/replay", replay, methods=["GET", "POST"]))

@@ -6,6 +6,8 @@
   import ReplayBar from './lib/ReplayBar.svelte';
   import Idle from './lib/Idle.svelte';
   import Strategy from './lib/Strategy.svelte';
+  import StrikeDetail from './lib/StrikeDetail.svelte';
+  import { tick } from 'svelte';
   import { announcements } from './lib/announce';
   import { connectStream, type Connection } from './lib/stream.svelte';
   import type { View } from './lib/types';
@@ -13,6 +15,7 @@
   type FixtureEntry = { name: string; label: string };
 
   const FAV_KEY = 'boxbox.favourites';
+  const STRIKE_KEY = 'boxbox.strikePair';
   const MOVE_FLASH_MS = 1500;
   const fixtureMode = new URL(location.href).searchParams.has('fixture');
 
@@ -21,6 +24,7 @@
   let view = $state<View | null>(null);
   let error = $state<string | null>(null);
   let favourites = $state<number[]>(readFavourites());
+  let strikePair = $state<[number | null, number | null]>(readPair());
   let announcement = $state('');
   let connection = $state<Connection>('connecting');
   let moved = $state<Record<number, 'gained' | 'lost'>>({});
@@ -34,6 +38,28 @@
     } catch {
       return [];
     }
+  }
+
+  function readPair(): [number | null, number | null] {
+    try {
+      const v = JSON.parse(localStorage.getItem(STRIKE_KEY) ?? 'null');
+      return Array.isArray(v) && v.length === 2 ? [v[0] ?? null, v[1] ?? null] : [null, null];
+    } catch {
+      return [null, null];
+    }
+  }
+
+  function setPair(pair: [number | null, number | null]) {
+    strikePair = pair;
+    localStorage.setItem(STRIKE_KEY, JSON.stringify(pair));
+  }
+
+  async function showDetails(chaser: number, target: number) {
+    setPair([chaser, target]);
+    await tick();
+    const el = document.getElementById('strike');
+    el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+    el?.focus({ preventScroll: true });
   }
 
   function setFavourites(nums: number[]) {
@@ -134,7 +160,9 @@
   <main class="layout">
     <div id="timing" tabindex="-1"><Tower rows={view.tower} highlight={favourites} {moved} /></div>
     <aside class="side">
-      <Battles battles={view.battles} rows={view.tower} {favourites} onfavourites={setFavourites} ended={sessionEnded} />
+      <Battles battles={view.battles} rows={view.tower} {favourites} onfavourites={setFavourites}
+        ondetails={fixtureMode ? undefined : showDetails} ended={sessionEnded} />
+      {#if !fixtureMode}<StrikeDetail rows={view.tower} pair={strikePair} onpair={setPair} />{/if}
       <RaceControl messages={view.race_control} />
     </aside>
   </main>

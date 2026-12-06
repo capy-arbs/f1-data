@@ -9,12 +9,14 @@
     rows,
     favourites,
     onfavourites,
+    ondetails,
     ended = false,
   }: {
     battles: Battle[];
     rows: TowerRow[];
     favourites: number[];
     onfavourites: (nums: number[]) => void;
+    ondetails?: (chaser: number, target: number) => void;
     ended?: boolean;
   } = $props();
 
@@ -83,7 +85,13 @@
       {@const target = byNum.get(b.target)}
       {@const c = closing(b)}
       <li class="card" transition:fade={{ duration: motionMs(200) }}>
-        <span class="for">Fight for P{b.for_pos}</span>
+        <div class="card-top">
+          <span class="for">Fight for P{b.for_pos}</span>
+          {#if ondetails && !ended}
+            <button type="button" class="details" onclick={() => ondetails(b.chaser, b.target)}
+              aria-label="Time to Strike details for {chaser?.tla} chasing {target?.tla}">Details</button>
+          {/if}
+        </div>
 
         <div class="pair">
           <span class="drv" class:fav={favourites.includes(b.chaser)} style="--team: {chaser?.colour}">{chaser?.tla}</span>
@@ -150,6 +158,11 @@
     padding: var(--space-1) var(--space-2); font-weight: 700; font-size: 0.8125rem; letter-spacing: 0.04em;
   }
   .chip[aria-pressed='true'] { color: var(--text); background: var(--surface-2); border-color: var(--text); border-left-color: var(--team); }
+  .card-top { display: flex; justify-content: space-between; align-items: center; }
+  .details {
+    background: transparent; border: 1px solid var(--line); border-radius: 1rem;
+    padding: 0 var(--space-3); font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);
+  }
   .empty { font-size: 0.8125rem; margin: 0 0 var(--space-3); }
   .drv.fav { text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 0.3em; text-decoration-thickness: 0.125rem; }
 

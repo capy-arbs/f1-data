@@ -298,3 +298,58 @@ def build_view(state: FeedState, cache: ViewCache | None = None) -> dict:
         "weather": _weather(m.get("WeatherData", {})),
     }
     return _clean(view)
+
+
+# -- any-pair Time-to-Strike ------------------------------------------------------
+
+def chain_gap(state: FeedState, chaser: int, target: int) -> float | None:
+    """Gap from ``target`` back to ``chaser`` as the sum of the intervals of
+    every running car between them (negative when the chaser is ahead).
+
+    Intervals stay numeric when gap-to-leader doesn't (a lapped car between
+    them, the leader's "LAP N"), so this covers pairs that differencing gaps
+    to the leader can't. None if either car isn't running or a link is
+    missing."""
+    order = [int(r.driver_number) for r in state.classification_df().itertuples()
+             if not (state.lines.get(str(int(r.driver_number)), {}).get("Retired")
+                     or state.lines.get(str(int(r.driver_number)), {}).get("Stopped"))]
+    if chaser not in order or target not in order or chaser == target:
+        return None
+    i, j = order.index(target), order.index(chaser)
+    lo, hi, sign = (i, j, 1.0) if i < j else (j, i, -1.0)
+    total = 0.0
+    for num in order[lo + 1: hi + 1]:
+        iv = flc._parse_gap((state.lines.get(str(num), {}).get("IntervalToPositionAhead") or {}).get("Value"))
+        if iv is None or iv != iv:   # None or NaN
+            return None
+        total += iv
+    return sign * total
+
+
+def strike_detail(state: FeedState, chaser: int, target: int) -> dict:
+    """Full Time-to-Strike for any two drivers: the prediction plus the
+    inputs behind it (pace, degradation, tyres) and the confidence notes."""
+    _, total_laps = state.lap_count()
+    r = compute_strike(chaser, target, state.latest_intervals_df(), state.laps_df(), state.stints_df(),
+                       state.drivers_df(), total_laps=total_laps, gap_seconds=chain_gap(state, chaser, target))
+    head, detail = eta_summary(r)
+    f = r.factors
+
+    def side(num: int, name: str, pace, prefix: str) -> dict:
+        return {"num": num, "tla": name, "pace": pace, "deg": f.get(f"{prefix}_deg_slope"),
+                "compound": f.get(f"{prefix}_compound"), "tyre_age": f.get(f"{prefix}_tyre_age")}
+
+    return _clean({
+        "chaser": side(chaser, r.chaser, r.chaser_pace, "chaser"),
+        "target": side(target, r.target, r.target_pace, "target"),
+        "gap_s": r.gap_seconds,
+        "pace_delta": r.pace_delta,
+        "laps_to_catch": r.laps_to_catch,
+        "on_lap": r.on_lap,
+        "laps_remaining": r.laps_remaining,
+        "eta": head,
+        "eta_detail": detail,
+        "verdict": r.verdict,
+        "confidence": r.confidence,
+        "notes": r.notes,
+    })

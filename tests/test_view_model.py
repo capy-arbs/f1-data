@@ -81,3 +81,23 @@ class TestAbuDhabiEdgeStates:
         assert v["session"]["status"] in ("Finished", "Finalised")
         assert v["session"]["clock"] == {"remaining_s": None, "running": False}
         assert not any(isinstance(x, float) and math.isnan(x) for r in v["tower"] for x in r.values())
+
+
+@pytest.mark.skipif(not os.path.exists(ABU_DHABI), reason="Abu Dhabi recording not present")
+def test_chain_gap_sums_intervals_and_spans_lapped_cars():
+    from data.feed_state import FeedState
+    from live.view_model import chain_gap
+
+    recs = load_records(ABU_DHABI)
+    state = FeedState()
+    for r in cut_at(recs, lap_start_times(recs)[30] + pd.Timedelta(seconds=45)):
+        state.apply(r.topic, r.ts, r.data)
+    order = [int(n) for n in state.classification_df()["driver_number"]]
+    iv = state.latest_intervals_df().set_index("driver_number")
+    a, b = order[1], order[6]
+    # Same quantity as the difference of gaps to the leader, up to update timing.
+    assert chain_gap(state, b, a) == pytest.approx(iv.loc[b, "gap_to_leader"] - iv.loc[a, "gap_to_leader"], abs=0.5)
+    assert chain_gap(state, a, b) == pytest.approx(-chain_gap(state, b, a))
+    # PER (11) is lapped here: gap-to-leader is NaN, the interval chain isn't.
+    assert iv.loc[11, "gap_to_leader"] != iv.loc[11, "gap_to_leader"]
+    assert chain_gap(state, 11, order[order.index(11) - 2]) > 0
