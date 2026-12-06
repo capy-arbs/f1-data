@@ -94,6 +94,7 @@ Pitwall: broadcast-style dark, one design system for the site and Box-Box Live.
 - **Plotly:** `PLOTLY_TEMPLATE` is the `boxbox` template registered by `theme.py` (backgrounds, grid, hover labels, font). Don't set per-chart backgrounds or hoverlabel colours; layout-specific options (`font_size`, `align`) are fine.
 - **Fonts are self-hosted** in `static/fonts/` (Titillium Web, JetBrains Mono, OFL): Streamlit loads them via `[theme] fontFaces` + `enableStaticServing`, and Vite bundles the same files into `live_web/dist`. No font CDN.
 - Pirelli compound colours are tokens too (Box-Box Live).
+- **Team colours (`config.TEAM_COLORS`) are F1's feed colours, de-clashed.** Audi, Cadillac and Racing Bulls are deliberately off-feed because the feed's versions were near-identical to Ferrari, Haas and Red Bull; `tests/test_season_charts.py` holds every current pair at CIELAB dE >= 20. Teammates share the colour and differ by line dash and marker (`charts/season_charts.py::_teammate_style`).
 
 Page titles get a red rule via the `h1` CSS rule; subheaders are uppercase small caps; metric values are monospace and wrap rather than truncate.
 

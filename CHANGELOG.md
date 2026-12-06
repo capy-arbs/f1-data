@@ -9,6 +9,15 @@ Fixed, Removed.
 
 ## Unreleased
 
+### Changed
+- Team colours follow F1's 2026 timing feed (Alpine is blue, not pink), with Audi, Cadillac and
+  Racing Bulls moved to a livery shade so no two teams look alike.
+
+### Fixed
+- Standings charts: the legend no longer sits on top of the round numbers, teammates are told
+  apart by solid vs dotted lines and different markers, team names read properly ("RB", not
+  "Rb"), and the axes stop at the rounds and places actually used.
+
 ## 2026-12-06 (late)
 
 ### Fixed

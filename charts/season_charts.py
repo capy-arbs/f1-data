@@ -36,15 +36,46 @@ def _build_color_map(df: pd.DataFrame) -> dict[str, str]:
     return color_map
 
 
-def _drivers_grouped_by_team(df: pd.DataFrame) -> list[tuple[str, str]]:
-    """Return [(driver, constructor_id), ...] sorted so teammates render adjacent."""
+def _drivers_grouped_by_team(df: pd.DataFrame) -> list[tuple[str, str, int]]:
+    """Return [(driver, constructor_id, index within team), ...] sorted so
+    teammates render adjacent. The index styles teammates apart (solid,
+    dotted, dash-dot for a third driver after a mid-season swap)."""
     pairs = (
         df.groupby("driver")["constructor_id"]
         .last()
         .reset_index()
     )
     pairs = pairs.sort_values(["constructor_id", "driver"])
-    return list(zip(pairs["driver"], pairs["constructor_id"]))
+    pairs["idx"] = pairs.groupby("constructor_id").cumcount()
+    return list(zip(pairs["driver"], pairs["constructor_id"], pairs["idx"]))
+
+
+# Teammates share the team colour, so line style and marker tell them apart.
+_TEAMMATE_STYLE = [("solid", "circle"), ("dot", "diamond"), ("dashdot", "square")]
+
+
+def _teammate_style(idx: int) -> tuple[str, str]:
+    return _TEAMMATE_STYLE[min(idx, len(_TEAMMATE_STYLE) - 1)]
+
+
+def _layout(fig: go.Figure, df: pd.DataFrame, y_title: str) -> None:
+    """Shared layout: axes fitted to the rounds run, and the legend pinned to
+    the bottom of the figure. Placed as a fraction of the plot it moved with
+    the plot's height and sat on the axis title; the bottom margin reserves its
+    ~195px at desktop widths plus a ~28px gap (Plotly grows the margin itself
+    when the legend wraps taller on a phone)."""
+    fig.update_xaxes(dtick=1, range=[0.5, df["round"].max() + 0.5])
+    fig.update_layout(
+        template=PLOTLY_TEMPLATE,
+        xaxis_title="Round",
+        yaxis_title=y_title,
+        height=760,
+        margin=dict(t=24, b=275),
+        legend=dict(orientation="h", yref="container", yanchor="bottom", y=0, xanchor="left", x=0,
+                    groupclick="togglegroup", tracegroupgap=12),
+        hovermode="closest",
+        hoverlabel=dict(font_size=12, align="left"),
+    )
 
 
 def _build_team_round_lookup(df: pd.DataFrame, value_col: str) -> dict:
@@ -59,8 +90,14 @@ def _build_team_round_lookup(df: pd.DataFrame, value_col: str) -> dict:
     return lookup
 
 
-def _format_team_label(constructor_id: str) -> str:
-    return (constructor_id or "").replace("_", " ").title()
+def _team_labels(df: pd.DataFrame) -> dict[str, str]:
+    """constructor_id -> display name ("RB F1 Team" -> "RB")."""
+    latest = df.dropna(subset=["constructor_id"]).drop_duplicates("constructor_id", keep="last")
+    return {
+        r.constructor_id: (r.constructor_name if pd.notna(r.constructor_name)
+                           else r.constructor_id.replace("_", " ").title()).removesuffix(" F1 Team")
+        for r in latest.itertuples()
+    }
 
 
 def position_progression_chart(df: pd.DataFrame) -> go.Figure:
@@ -78,9 +115,11 @@ def position_progression_chart(df: pd.DataFrame) -> go.Figure:
     lookup = _build_team_round_lookup(df, "position")
 
     fig = go.Figure()
-    for driver, constructor_id in _drivers_grouped_by_team(df):
+    labels = _team_labels(df)
+    for driver, constructor_id, idx in _drivers_grouped_by_team(df):
+        dash, symbol = _teammate_style(idx)
         ddf = df[df["driver"] == driver].sort_values("round")
-        team_label = _format_team_label(constructor_id)
+        team_label = labels.get(constructor_id, "")
 
         # customdata[0] = teammate string ("RUS: P3" or "" if no teammate)
         customdata = []
@@ -100,8 +139,8 @@ def position_progression_chart(df: pd.DataFrame) -> go.Figure:
             y=ddf["position"],
             name=driver,
             mode="lines+markers",
-            line=dict(color=color_map.get(driver, TOKENS["text-muted"]), width=2),
-            marker=dict(size=6),
+            line=dict(color=color_map.get(driver, TOKENS["text-muted"]), width=2, dash=dash),
+            marker=dict(size=6, symbol=symbol),
             legendgroup=constructor_id or driver,
             legendgrouptitle_text=team_label or None,
             customdata=customdata,
@@ -113,17 +152,8 @@ def position_progression_chart(df: pd.DataFrame) -> go.Figure:
             ),
         ))
 
-    fig.update_yaxes(autorange="reversed", dtick=1)
-    fig.update_xaxes(dtick=1)
-    fig.update_layout(
-        template=PLOTLY_TEMPLATE,
-        xaxis_title="Round",
-        yaxis_title="Championship Position",
-        height=500,
-        legend=dict(orientation="h", yanchor="bottom", y=-0.35, groupclick="togglegroup"),
-        hovermode="closest",
-        hoverlabel=dict(font_size=12, align="left"),
-    )
+    fig.update_yaxes(range=[df["position"].max() + 0.5, 0.5], dtick=1)
+    _layout(fig, df, "Championship Position")
     return fig
 
 
@@ -145,9 +175,11 @@ def points_accumulation_chart(df: pd.DataFrame) -> go.Figure:
     lookup = _build_team_round_lookup(df, "cum_points")
 
     fig = go.Figure()
-    for driver, constructor_id in _drivers_grouped_by_team(df):
+    labels = _team_labels(df)
+    for driver, constructor_id, idx in _drivers_grouped_by_team(df):
+        dash, symbol = _teammate_style(idx)
         ddf = df[df["driver"] == driver]
-        team_label = _format_team_label(constructor_id)
+        team_label = labels.get(constructor_id, "")
 
         customdata = []
         for _, row in ddf.iterrows():
@@ -166,8 +198,8 @@ def points_accumulation_chart(df: pd.DataFrame) -> go.Figure:
             y=ddf["cum_points"],
             name=driver,
             mode="lines+markers",
-            line=dict(color=color_map.get(driver, TOKENS["text-muted"]), width=2),
-            marker=dict(size=6),
+            line=dict(color=color_map.get(driver, TOKENS["text-muted"]), width=2, dash=dash),
+            marker=dict(size=6, symbol=symbol),
             legendgroup=constructor_id or driver,
             legendgrouptitle_text=team_label or None,
             customdata=customdata,
@@ -179,14 +211,5 @@ def points_accumulation_chart(df: pd.DataFrame) -> go.Figure:
             ),
         ))
 
-    fig.update_xaxes(dtick=1)
-    fig.update_layout(
-        template=PLOTLY_TEMPLATE,
-        xaxis_title="Round",
-        yaxis_title="Cumulative Points",
-        height=500,
-        legend=dict(orientation="h", yanchor="bottom", y=-0.35, groupclick="togglegroup"),
-        hovermode="closest",
-        hoverlabel=dict(font_size=12, align="left"),
-    )
+    _layout(fig, df, "Cumulative Points")
     return fig
