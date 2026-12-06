@@ -171,16 +171,23 @@ Personal project, no warranty. F1, FORMULA 1, and related marks are trademarks o
 ## Box-Box Live (in development)
 
 A push-based live race view is being built alongside the Streamlit app:
-`live/` (Python view model, later the server) and `live_web/` (Svelte frontend).
-Design preview against frozen race snapshots:
+`data/feed_state.py` (incremental feed state), `live/` (view model, replay source, Starlette
+server streaming views over SSE) and `live_web/` (Svelte frontend).
+
+Replay a saved recording and watch it in the browser:
 
 ```bash
-cd live_web && npm install && npm run dev      # http://localhost:5173
-npm run review                                 # screenshots + axe accessibility check
+python -m live.server --replay RECORDING --speed 10 --start-lap 20   # :8502
+cd live_web && npm install && npm run dev                            # http://localhost:5173
 ```
 
-Regenerate snapshots from a saved recording:
+The replay bar sets speed, pause and lap. `?fixture=NAME` shows the frozen design snapshots
+instead of the stream.
 
-```bash
-python -m tools.extract_snapshots RECORDING --lap 11 --end --prefix NAME
-```
+| Command | Purpose |
+|---|---|
+| `npm run review` | Screenshot every fixture and run axe (WCAG A/AA) |
+| `node scripts/live_check.mjs OUT [URL]` | Smoke-test the running stream: order changes, page errors |
+| `node scripts/axe_live.mjs [URL]` | axe against the running live page |
+| `python -m tools.bench_replay RECORDING` | Per-tick view cost over a full race (bug 11 gate) |
+| `python -m tools.extract_snapshots RECORDING --lap N --end --prefix NAME` | Freeze design fixtures |

@@ -3,12 +3,16 @@
   import Tower from './lib/Tower.svelte';
   import Battles from './lib/Battles.svelte';
   import RaceControl from './lib/RaceControl.svelte';
+  import ReplayBar from './lib/ReplayBar.svelte';
   import { announcements } from './lib/announce';
+  import { connectStream, type Connection } from './lib/stream.svelte';
   import type { View } from './lib/types';
 
   type FixtureEntry = { name: string; label: string };
 
   const PIN_KEY = 'boxbox.pinnedBattle';
+  const MOVE_FLASH_MS = 1500;
+  const fixtureMode = new URL(location.href).searchParams.has('fixture');
 
   let fixtures = $state<FixtureEntry[]>([]);
   let current = $state<string>('');
@@ -16,6 +20,8 @@
   let error = $state<string | null>(null);
   let pinned = $state<string | null>(localStorage.getItem(PIN_KEY));
   let announcement = $state('');
+  let connection = $state<Connection>('connecting');
+  let moved = $state<Record<number, 'gained' | 'lost'>>({});
 
   const sessionEnded = $derived(['Finished', 'Finalised', 'Ends'].includes(view?.session.status ?? ''));
   const pinnedPair = $derived(pinned ? pinned.split('-').map(Number) : []);
@@ -26,14 +32,34 @@
     else localStorage.removeItem(PIN_KEY);
   }
 
+  /** Single entry point for every new view: announcements, overtake flash. */
+  function accept(next: View) {
+    const said = announcements(view, next);
+    if (said.length) announcement = said.join('. ');
+    if (view) {
+      const before = new Map(view.tower.map((r) => [r.num, r.pos]));
+      const changes: Record<number, 'gained' | 'lost'> = {};
+      for (const r of next.tower) {
+        const p = before.get(r.num);
+        if (p != null && r.state !== 'retired' && p !== r.pos) changes[r.num] = r.pos < p ? 'gained' : 'lost';
+      }
+      if (Object.keys(changes).length) {
+        moved = { ...moved, ...changes };
+        setTimeout(() => {
+          const rest = { ...moved };
+          for (const n of Object.keys(changes)) if (rest[+n] === changes[+n]) delete rest[+n];
+          moved = rest;
+        }, MOVE_FLASH_MS);
+      }
+    }
+    view = next;
+  }
+
   async function load(name: string) {
     try {
       const res = await fetch(`fixtures/${name}.json`);
       if (!res.ok) throw new Error(`${res.status} loading ${name}`);
-      const next: View = await res.json();
-      const said = announcements(view, next);
-      if (said.length) announcement = said.join('. ');
-      view = next;
+      accept(await res.json());
       current = name;
       error = null;
       const url = new URL(location.href);
@@ -45,6 +71,7 @@
   }
 
   $effect(() => {
+    if (!fixtureMode) return connectStream(accept, (c) => (connection = c));
     fetch('fixtures/index.json')
       .then((r) => r.json())
       .then((list: FixtureEntry[]) => {
@@ -54,6 +81,12 @@
       })
       .catch((e) => (error = String(e)));
   });
+
+  const CONNECTION_LABEL: Record<Connection, string> = {
+    connecting: 'Connecting to live feed…',
+    live: 'Live feed connected',
+    reconnecting: 'Connection lost, reconnecting…',
+  };
 
   function step(delta: number) {
     const i = fixtures.findIndex((f) => f.name === current);
@@ -65,8 +98,16 @@
 <a class="skip" href="#timing">Skip to timing</a>
 
 {#if view}
-  <Header {view} source="Design preview: {fixtures.find((f) => f.name === current)?.label ?? current}" />
+  <Header
+    {view}
+    source={fixtureMode
+      ? `Design preview: ${fixtures.find((f) => f.name === current)?.label ?? current}`
+      : CONNECTION_LABEL[connection]}
+  />
 
+  {#if !fixtureMode}<ReplayBar />{/if}
+
+  {#if fixtureMode}
   <nav class="fixtures" aria-label="Design fixtures">
     <button type="button" onclick={() => step(-1)} aria-label="Previous fixture">‹</button>
     <label>
@@ -77,9 +118,10 @@
     </label>
     <button type="button" onclick={() => step(1)} aria-label="Next fixture">›</button>
   </nav>
+  {/if}
 
   <main class="layout">
-    <div id="timing" tabindex="-1"><Tower rows={view.tower} highlight={pinnedPair} /></div>
+    <div id="timing" tabindex="-1"><Tower rows={view.tower} highlight={pinnedPair} {moved} /></div>
     <aside class="side">
       <Battles battles={view.battles} rows={view.tower} {pinned} onpin={setPinned} ended={sessionEnded} />
       <RaceControl messages={view.race_control} />
@@ -88,7 +130,7 @@
 {:else if error}
   <p class="error" role="alert">Could not load data: {error}</p>
 {:else}
-  <p class="loading">Loading…</p>
+  <p class="loading">{fixtureMode ? 'Loading…' : CONNECTION_LABEL[connection]}</p>
 {/if}
 
 <div class="visually-hidden" aria-live="polite" aria-atomic="true">{announcement}</div>

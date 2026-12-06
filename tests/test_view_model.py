@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from live.recording import cut_at, entries_by_topic, lap_start_times, load_records
-from live.view_model import build_view
+from live.view_model import build_view_from_entries as build_view
 
 FIXTURE = os.path.join(os.path.dirname(__file__), "fixtures", "signalr_p2_sample.txt")
 ABU_DHABI = os.path.join(

@@ -92,6 +92,10 @@ laps) as a low-fidelity fallback.
   per-driver state, then building DataFrames) still walks all entries on every call, and
   each tick calls ~11 fetchers. ~13k TimingData records by lap 30. The 11-29 x86 benchmark
   (0.32s at 90 min) does not transfer to the Pi.
+- **Fixed in the live app (Phase 2):** `data/feed_state.py` folds each record once.
+  `tools/bench_replay.py` on this race (x86): median build 3.0 ms in every 10-lap bucket from
+  lap 10 to 58, p95 15.8 ms; spikes to ~190 ms on pit-stop ticks when many battle pairs
+  reshuffle. Pi figures pending (Phase 4). The Streamlit page itself still has the bug.
 - **Fix direction:** profile offline against `app_recording.txt` on the Pi's CPU; make shaping
   incremental (keep merged state and fold in only new entries) or compute once per tick
   and share across fetchers; add a tick-time budget test at full race length.
