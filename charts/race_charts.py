@@ -4,7 +4,14 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
-from config import PLOTLY_TEMPLATE, TEAM_COLORS
+from config import (
+    COLOR_NEGATIVE,
+    COLOR_NEUTRAL,
+    COLOR_POSITIVE,
+    PLOTLY_TEMPLATE,
+    TEAM_COLORS,
+    TOKENS,
+)
 
 
 def _team_color(constructor_id: str) -> str:
@@ -26,7 +33,7 @@ def grid_vs_finish_chart(df: pd.DataFrame) -> go.Figure:
     for _, row in finished.iterrows():
         grid = row["grid"]
         finish = row["position"]
-        color = "#22c55e" if finish < grid else "#ef4444" if finish > grid else "#888888"
+        color = COLOR_POSITIVE if finish < grid else COLOR_NEGATIVE if finish > grid else COLOR_NEUTRAL
         fig.add_trace(go.Scatter(
             x=[grid, finish],
             y=[row["driver"], row["driver"]],
@@ -91,7 +98,7 @@ def fastest_laps_chart(df: pd.DataFrame) -> go.Figure:
         y=fl["driver"],
         x=fl["delta"],
         orientation="h",
-        marker=dict(color=colors, line=dict(color="#0A0B0F", width=0.5)),
+        marker=dict(color=colors, line=dict(color=TOKENS["bg"], width=0.5)),
         text=[
             f"{t}" if d == 0 else f"+{d:.3f}s"
             for d, t in zip(fl["delta"], fl["fastest_lap_time"])
@@ -118,7 +125,6 @@ def fastest_laps_chart(df: pd.DataFrame) -> go.Figure:
         yaxis=dict(autorange="reversed"),
         margin=dict(l=70, r=80),
         showlegend=False,
-        hoverlabel=dict(bgcolor="rgba(15,16,21,0.96)", bordercolor="#25262F"),
     )
     return fig
 
@@ -181,7 +187,6 @@ def pit_stop_chart(df: pd.DataFrame) -> go.Figure:
         yaxis_title="Pit time (s)",
         height=420,
         legend=dict(orientation="h", yanchor="bottom", y=1.02, traceorder="normal"),
-        hoverlabel=dict(bgcolor="rgba(15,16,21,0.96)", bordercolor="#25262F"),
     )
 
     # Surface any excluded outliers so the chart doesn't quietly drop them.
@@ -194,7 +199,7 @@ def pit_stop_chart(df: pd.DataFrame) -> go.Figure:
             x=0.5, y=1.06, xref="paper", yref="paper",
             showarrow=False, xanchor="center",
             text=f"Excluded (likely repair/red-flag delay): {notes}",
-            font=dict(color="#888A95", size=11),
+            font=dict(color=TOKENS["text-muted"], size=11),
         )
     return fig
 

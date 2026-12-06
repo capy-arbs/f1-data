@@ -3,7 +3,7 @@
 import plotly.graph_objects as go
 import streamlit as st
 
-from config import PLOTLY_TEMPLATE
+from config import COLOR_ACCENT, PLOTLY_TEMPLATE, TOKENS
 from db.schema import init_db
 from queries.circuits import get_all_circuits
 from queries.historical import get_lap_time_evolution
@@ -46,8 +46,8 @@ fig = go.Figure()
 fig.add_trace(go.Scatter(
     x=df["season"], y=df["lap_seconds"],
     mode="lines+markers",
-    line=dict(color="#FF8000", width=2.5),
-    marker=dict(size=8, color="#FFD43B", line=dict(color="#222", width=1)),
+    line=dict(color=COLOR_ACCENT, width=2.5),
+    marker=dict(size=8, color=TOKENS["text"], line=dict(color=TOKENS["bg"], width=1)),
     hovertemplate="<b>%{x}</b><br>Time: %{y:.3f}s<br>%{customdata[0]} (%{customdata[1]})<extra></extra>",
     customdata=df[["driver", "constructor"]].values,
     name="Fastest lap",
@@ -57,7 +57,7 @@ best = df.loc[df["lap_seconds"].idxmin()]
 fig.add_trace(go.Scatter(
     x=[best["season"]], y=[best["lap_seconds"]],
     mode="markers",
-    marker=dict(size=16, color="#FF3333", symbol="star", line=dict(color="white", width=1)),
+    marker=dict(size=16, color=TOKENS["purple"], symbol="star", line=dict(color=TOKENS["text"], width=1)),
     name=f"All-time best: {best['driver']} ({int(best['season'])})",
 ))
 

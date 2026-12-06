@@ -3,7 +3,7 @@
 import plotly.graph_objects as go
 import streamlit as st
 
-from config import PLOTLY_TEMPLATE
+from config import COLOR_ACCENT, PLOTLY_TEMPLATE
 from db.connection import get_db
 from queries.drivers import (
     get_career_stats,
@@ -117,7 +117,7 @@ def render(drivers, title: str, caption: str) -> None:
             x=season_df["season"],
             y=season_df["cum_wins"],
             mode="lines+markers",
-            line=dict(color="#E10600", width=3),
+            line=dict(color=COLOR_ACCENT, width=3),
             fill="tozeroy",
             fillcolor="rgba(225, 6, 0, 0.15)",
         ))

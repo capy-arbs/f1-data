@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import plotly.graph_objects as go
 
-from config import PLOTLY_TEMPLATE, TEAM_COLORS
+from config import PLOTLY_TEMPLATE, TEAM_COLORS, TOKENS
 
 # Fallback colors for teams not in the config
 _FALLBACK_COLORS = [
@@ -32,7 +32,7 @@ def _build_color_map(df: pd.DataFrame) -> dict[str, str]:
 
     for driver in df["driver"].unique():
         constructor_id = df[df["driver"] == driver].iloc[-1].get("constructor_id", "")
-        color_map[driver] = team_color.get(constructor_id, "#AAAAAA")
+        color_map[driver] = team_color.get(constructor_id, TOKENS["text-muted"])
     return color_map
 
 
@@ -100,7 +100,7 @@ def position_progression_chart(df: pd.DataFrame) -> go.Figure:
             y=ddf["position"],
             name=driver,
             mode="lines+markers",
-            line=dict(color=color_map.get(driver, "#AAAAAA"), width=2),
+            line=dict(color=color_map.get(driver, TOKENS["text-muted"]), width=2),
             marker=dict(size=6),
             legendgroup=constructor_id or driver,
             legendgrouptitle_text=team_label or None,
@@ -122,12 +122,7 @@ def position_progression_chart(df: pd.DataFrame) -> go.Figure:
         height=500,
         legend=dict(orientation="h", yanchor="bottom", y=-0.35, groupclick="togglegroup"),
         hovermode="closest",
-        hoverlabel=dict(
-            font_size=12,
-            bgcolor="rgba(15,16,21,0.96)",
-            bordercolor="#25262F",
-            align="left",
-        ),
+        hoverlabel=dict(font_size=12, align="left"),
     )
     return fig
 
@@ -171,7 +166,7 @@ def points_accumulation_chart(df: pd.DataFrame) -> go.Figure:
             y=ddf["cum_points"],
             name=driver,
             mode="lines+markers",
-            line=dict(color=color_map.get(driver, "#AAAAAA"), width=2),
+            line=dict(color=color_map.get(driver, TOKENS["text-muted"]), width=2),
             marker=dict(size=6),
             legendgroup=constructor_id or driver,
             legendgrouptitle_text=team_label or None,
@@ -192,11 +187,6 @@ def points_accumulation_chart(df: pd.DataFrame) -> go.Figure:
         height=500,
         legend=dict(orientation="h", yanchor="bottom", y=-0.35, groupclick="togglegroup"),
         hovermode="closest",
-        hoverlabel=dict(
-            font_size=12,
-            bgcolor="rgba(15,16,21,0.96)",
-            bordercolor="#25262F",
-            align="left",
-        ),
+        hoverlabel=dict(font_size=12, align="left"),
     )
     return fig

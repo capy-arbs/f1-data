@@ -2,6 +2,8 @@
 
 import os
 
+import theme
+
 # API
 API_BASE_URL = "https://api.jolpi.ca/ergast/f1"
 API_RATE_LIMIT_DELAY = 0.5  # seconds between API calls
@@ -61,11 +63,13 @@ TEAM_COLORS = {
     "virgin": "#CC0000",
 }
 
-# Plotly defaults
-PLOTLY_TEMPLATE = "plotly_dark"
+# Plotly template and design tokens, shared with Box-Box Live (theme.py).
+PLOTLY_TEMPLATE = theme.PLOTLY_TEMPLATE
+TOKENS = theme.TOKENS
 
 # Semantic chart colours (gained / lost / unchanged) — used by delta charts so
 # the green/red meaning is defined once rather than hard-coded per call site.
-COLOR_POSITIVE = "#22c55e"
-COLOR_NEGATIVE = "#ef4444"
-COLOR_NEUTRAL = "#888888"
+COLOR_POSITIVE = TOKENS["green"]
+COLOR_NEGATIVE = TOKENS["loss"]
+COLOR_NEUTRAL = TOKENS["text-muted"]
+COLOR_ACCENT = TOKENS["red"]

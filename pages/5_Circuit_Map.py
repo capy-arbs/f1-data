@@ -3,7 +3,7 @@
 import plotly.graph_objects as go
 import streamlit as st
 
-from config import PLOTLY_TEMPLATE
+from config import COLOR_ACCENT, PLOTLY_TEMPLATE
 from data.circuit_facts import FIRST_GRAND_PRIX
 from data.track_geojson import get_track_outline
 from db.connection import get_db
@@ -106,7 +106,7 @@ if outline:
     # would be inaccurate per-circuit.
     fig.add_trace(go.Scatter(
         x=lngs, y=lats, mode="lines",
-        line=dict(color="#E10600", width=4, shape="spline"),
+        line=dict(color=COLOR_ACCENT, width=4, shape="spline"),
         hoverinfo="skip", showlegend=False,
     ))
 
@@ -116,8 +116,6 @@ if outline:
         template=PLOTLY_TEMPLATE,
         height=520,
         margin=dict(t=10, b=10, l=10, r=10),
-        plot_bgcolor="#0A0B0F",
-        paper_bgcolor="#0A0B0F",
         showlegend=False,
     )
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
@@ -138,7 +136,7 @@ else:
         fig = go.Figure(go.Scattermapbox(
             lat=[circuit["lat"]], lon=[circuit["lng"]],
             mode="markers",
-            marker=dict(size=14, color="#E10600", opacity=0.9),
+            marker=dict(size=14, color=COLOR_ACCENT, opacity=0.9),
             hovertext=[circuit["name"]], hoverinfo="text",
         ))
         fig.update_layout(
@@ -183,7 +181,7 @@ if not history.empty:
         fig = go.Figure(go.Bar(
             x=decade_counts["decade"].astype(str) + "s",
             y=decade_counts["races"],
-            marker_color="#E10600",
+            marker_color=COLOR_ACCENT,
             text=decade_counts["races"],
             textposition="auto",
         ))

@@ -1,5 +1,14 @@
-/* Box-Box design tokens. Single source for the live app; Phase 5 ports these
-   to the Streamlit theme. Text colours are checked against --bg for WCAG AA. */
+/* Box-Box design tokens. Single source for both apps: the Streamlit site reads
+   the :root block below (theme.py), and tests/test_theme.py holds
+   .streamlit/config.toml to it. Text colours are checked against --bg for
+   WCAG AA. Fonts are self-hosted from static/fonts (OFL), shared with the site. */
+@font-face { font-family: "Titillium Web"; font-weight: 400; font-display: swap; src: url("../../static/fonts/titillium-web-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Titillium Web"; font-weight: 600; font-display: swap; src: url("../../static/fonts/titillium-web-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Titillium Web"; font-weight: 700; font-display: swap; src: url("../../static/fonts/titillium-web-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("../../static/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 600; font-display: swap; src: url("../../static/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 700; font-display: swap; src: url("../../static/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+
 :root {
   --bg: #0a0b0f;
   --surface: #15161d;

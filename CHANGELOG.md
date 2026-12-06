@@ -9,6 +9,16 @@ Fixed, Removed.
 
 ## Unreleased
 
+### Changed
+- The whole site now uses Box-Box Live's look: one set of colours, the Titillium Web and
+  JetBrains Mono fonts (self-hosted), charts on the page background with matching tooltips,
+  and the fastest lap in purple on Lap Time Evolution.
+
+### Fixed
+- Captions, slider values and coloured names met WCAG AA contrast on only 4 of 16 pages; all 16
+  pass now.
+- Head-to-head stat cards wrap long values ("121.0 vs 420.0") instead of cutting them off.
+
 ## 2026-12-06 (evening)
 
 ### Added

@@ -87,14 +87,15 @@ websocket** at `wss://livetiming.formula1.com/signalrcore`:
 - Tests pin parsing against a real captured P2 sample (`tests/fixtures/signalr_p2_sample.txt`) and 2026 Belgian GP qualifying (`signalr_quali_sample.txt`, converted from F1's archive by `tools/jsonstream_to_recording.py`); no network or threads.
 
 ## Theme
-Pitwall — broadcast-style dark. F1 red (#E10600) on near-black (#0A0B0F).
-- `.streamlit/config.toml` for the base palette
-- Custom CSS in `app.py` for typography, sidebar gradient, metric-card styling, table borders
-- Per-chart `hoverlabel` styling so tooltips match the theme
-- Box-Box Live's design tokens (incl. Pirelli compound colours) are in `live_web/src/tokens.css`
-- Semantic delta colours in `config.py`: `COLOR_POSITIVE` (green, gained), `COLOR_NEGATIVE` (red, lost), `COLOR_NEUTRAL`. Use these for gain/loss bars rather than re-hardcoding `#22c55e`/`#ef4444` (still hardcoded in `charts/race_charts.py` — migrate when touched)
+Pitwall: broadcast-style dark, one design system for the site and Box-Box Live.
+- **`live_web/src/tokens.css` is the single source.** `theme.py` reads its `:root` block into `TOKENS`, `app.py` inlines it as CSS variables, and its rules use `var(--...)`. Never hardcode a hex in a page or chart: use `config.TOKENS[...]`, `COLOR_POSITIVE`/`COLOR_NEGATIVE`/`COLOR_NEUTRAL`/`COLOR_ACCENT`, or `TEAM_COLORS`.
+- **`.streamlit/config.toml` holds copies** (TOML can't read CSS variables); `tests/test_theme.py` fails CI when they drift, so change a colour in `tokens.css` first, then the TOML.
+- **Brand red `--red` is a fill colour, not text** (3.95:1 on the background). Text uses `--red-text`. Streamlit draws some text in `primaryColor` (slider values); `app.py` overrides those.
+- **Plotly:** `PLOTLY_TEMPLATE` is the `boxbox` template registered by `theme.py` (backgrounds, grid, hover labels, font). Don't set per-chart backgrounds or hoverlabel colours; layout-specific options (`font_size`, `align`) are fine.
+- **Fonts are self-hosted** in `static/fonts/` (Titillium Web, JetBrains Mono, OFL): Streamlit loads them via `[theme] fontFaces` + `enableStaticServing`, and Vite bundles the same files into `live_web/dist`. No font CDN.
+- Pirelli compound colours are tokens too (Box-Box Live).
 
-Page titles get an automatic red underline via the `h1` CSS rule. Section subheaders are uppercased small caps. Metric values render in monospace for that timing-board feel.
+Page titles get a red rule via the `h1` CSS rule; subheaders are uppercase small caps; metric values are monospace and wrap rather than truncate.
 
 ## Hosting & Deploy
 Self-hosted on the **astrova Raspberry Pi**, public at **https://boxbox.playastrova.com** via a second ingress rule on the game's Cloudflare tunnel. **The Pi is shared infrastructure — the tunnel, SSH access, and the resource caps that keep the game ahead of this app are documented in the global `~/.claude/CLAUDE.md`. Verify the SSH user against the tailnet ACL; do not copy an ssh command from a project file.** F1-specific operational facts:
