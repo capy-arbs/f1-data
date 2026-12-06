@@ -1107,13 +1107,13 @@
    "for_pos": 1,
    "gap_s": 21.948,
    "catching": false,
-   "pace_delta": null,
+   "pace_delta": -1.7361999999999824,
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
-   "confidence": "unknown"
+   "eta_detail": "RUS can't close on current pace",
+   "verdict": "RUS can't close on current pace",
+   "confidence": "high"
   },
   {
    "chaser": 81,
@@ -1121,7 +1121,7 @@
    "for_pos": 2,
    "gap_s": 4.865,
    "catching": true,
-   "pace_delta": 0.12100000000000932,
+   "pace_delta": 0.1209999999999809,
    "laps_to_catch": 10,
    "on_lap": 59,
    "eta": "Not before flag",
@@ -1149,7 +1149,7 @@
    "for_pos": 4,
    "gap_s": 1.944,
    "catching": true,
-   "pace_delta": -0.24399999999998556,
+   "pace_delta": -0.24399999999999977,
    "laps_to_catch": 28,
    "on_lap": 77,
    "eta": "Not before flag",
@@ -1163,7 +1163,7 @@
    "for_pos": 5,
    "gap_s": 16.68,
    "catching": false,
-   "pace_delta": -0.37900000000010436,
+   "pace_delta": -0.37899999999996226,
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
@@ -1177,7 +1177,7 @@
    "for_pos": 6,
    "gap_s": 3.428,
    "catching": true,
-   "pace_delta": 0.4852999999999952,
+   "pace_delta": 0.48529999999995255,
    "laps_to_catch": 5,
    "on_lap": 54,
    "eta": "ETA 5 laps",
@@ -1191,7 +1191,7 @@
    "for_pos": 7,
    "gap_s": 3.281,
    "catching": false,
-   "pace_delta": -0.16860000000001207,
+   "pace_delta": -0.16859999999996944,
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
@@ -1205,13 +1205,13 @@
    "for_pos": 8,
    "gap_s": 40.48,
    "catching": false,
-   "pace_delta": null,
-   "laps_to_catch": null,
-   "on_lap": null,
-   "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
-   "confidence": "unknown"
+   "pace_delta": -0.8406999999999982,
+   "laps_to_catch": 23,
+   "on_lap": 72,
+   "eta": "Not before flag",
+   "eta_detail": "needs 23 laps, only 8 left",
+   "verdict": "Won't catch before flag (needs 23, only 8 left)",
+   "confidence": "medium"
   },
   {
    "chaser": 5,
@@ -1219,13 +1219,13 @@
    "for_pos": 9,
    "gap_s": 3.035,
    "catching": true,
-   "pace_delta": null,
+   "pace_delta": -0.007799999999974716,
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
-   "confidence": "unknown"
+   "eta_detail": "BOR can't close on current pace",
+   "verdict": "BOR can't close on current pace",
+   "confidence": "low"
   },
   {
    "chaser": 87,
@@ -1233,13 +1233,13 @@
    "for_pos": 10,
    "gap_s": 1.296,
    "catching": false,
-   "pace_delta": null,
-   "laps_to_catch": null,
-   "on_lap": null,
-   "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
-   "confidence": "unknown"
+   "pace_delta": -0.026500000000012847,
+   "laps_to_catch": 10,
+   "on_lap": 59,
+   "eta": "Not before flag",
+   "eta_detail": "needs 10 laps, only 8 left",
+   "verdict": "Won't catch before flag (needs 10, only 8 left)",
+   "confidence": "medium"
   },
   {
    "chaser": 27,
@@ -1247,13 +1247,13 @@
    "for_pos": 11,
    "gap_s": 1.037,
    "catching": true,
-   "pace_delta": null,
+   "pace_delta": -0.3119000000000227,
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
-   "confidence": "unknown"
+   "eta_detail": "HUL can't close on current pace",
+   "verdict": "HUL can't close on current pace",
+   "confidence": "high"
   },
   {
    "chaser": 43,
@@ -1265,8 +1265,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Not enough laps to estimate pace",
+   "verdict": "Not enough laps to estimate pace",
    "confidence": "unknown"
   },
   {
@@ -1279,8 +1279,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Not enough laps to estimate pace",
+   "verdict": "Not enough laps to estimate pace",
    "confidence": "unknown"
   },
   {
@@ -1289,13 +1289,13 @@
    "for_pos": 14,
    "gap_s": 28.076,
    "catching": false,
-   "pace_delta": null,
+   "pace_delta": -2.6367000000000473,
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
-   "confidence": "unknown"
+   "eta_detail": "SAI can't close on current pace",
+   "verdict": "SAI can't close on current pace",
+   "confidence": "high"
   },
   {
    "chaser": 51,
@@ -1303,13 +1303,13 @@
    "for_pos": 15,
    "gap_s": 1.041,
    "catching": true,
-   "pace_delta": null,
+   "pace_delta": -1.2797999999999803,
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
-   "confidence": "unknown"
+   "eta_detail": "CAM can't close on current pace",
+   "verdict": "CAM can't close on current pace",
+   "confidence": "high"
   },
   {
    "chaser": 23,
@@ -1317,13 +1317,13 @@
    "for_pos": 16,
    "gap_s": 23.164,
    "catching": true,
-   "pace_delta": null,
-   "laps_to_catch": null,
-   "on_lap": null,
-   "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
-   "confidence": "unknown"
+   "pace_delta": 2.5874000000000024,
+   "laps_to_catch": 6,
+   "on_lap": 55,
+   "eta": "ETA 6 laps",
+   "eta_detail": "on lap 55 \u00b7 ~8m 56s",
+   "verdict": "Catches CAM in ~6 laps (lap 55)",
+   "confidence": "medium"
   },
   {
    "chaser": 11,
@@ -1335,8 +1335,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Not enough laps to estimate pace",
+   "verdict": "Not enough laps to estimate pace",
    "confidence": "unknown"
   },
   {
@@ -1349,8 +1349,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Not enough laps to estimate pace",
+   "verdict": "Not enough laps to estimate pace",
    "confidence": "unknown"
   }
  ],

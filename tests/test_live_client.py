@@ -37,8 +37,14 @@ class TestParseGap:
     def test_lap_down_variants_are_nan(self):
         # All the lapped-car spellings the feed uses must collapse to NaN so
         # downstream gap math (Time-to-Strike) treats them as "no comparable gap".
-        for v in ("1L", "1 L", "LAP 1", "+2 LAPS"):
+        for v in ("1L", "1 L", "22L", "+1 LAP", "+2 LAPS"):
             assert math.isnan(flc._parse_gap(v)), v
+
+    def test_leader_lap_counter_is_zero_gap(self):
+        # The leader's gap field is its current lap ("LAP 12"), seen live at
+        # Abu Dhabi 2026. Parsing it as lapped left every P1 pair without a gap.
+        for v in ("LAP 1", "LAP 12", "LAP12"):
+            assert flc._parse_gap(v) == 0.0, v
 
 
 class TestNormalizeStints:
@@ -165,3 +171,29 @@ class TestGetLapCount:
         # Practice/qualifying never send TotalLaps.
         self._patch(monkeypatch, [("", {"CurrentLap": 12})])
         assert flc.get_lap_count("k") == (12, None)
+
+
+class TestRetiredGaps:
+    # Bug 9: a retired car keeps a stale numeric gap (or "", which parsed as the
+    # leader's 0.0) until the feed relabels it laps down. Seen at Abu Dhabi 2026.
+    LINES = {
+        "1": {"Position": "1", "GapToLeader": "LAP 20", "IntervalToPositionAhead": {"Value": "LAP 20"}},
+        "4": {"Position": "2", "GapToLeader": "+3.100", "IntervalToPositionAhead": {"Value": "+3.100"}},
+        "77": {"Position": "20", "GapToLeader": "", "IntervalToPositionAhead": {"Value": ""},
+               "Retired": True},
+    }
+
+    def test_client_and_feed_state_agree(self):
+        from data.feed_state import FeedState
+
+        entries = _timing(self.LINES)
+        df = flc.intervals_from_entries(entries, None).set_index("driver_number")
+        state = FeedState()
+        for ts, data in entries:
+            state.apply("TimingData", ts, data)
+        fs = state.latest_intervals_df().set_index("driver_number")
+        for frame in (df, fs):
+            assert frame.loc[1, "gap_to_leader"] == 0.0
+            assert frame.loc[4, "gap_to_leader"] == 3.1
+            assert math.isnan(frame.loc[77, "gap_to_leader"])
+            assert math.isnan(frame.loc[77, "interval"])

@@ -66,6 +66,41 @@ laps) as a low-fidelity fallback.
 | 13 | High | Recorder lifecycle | A recorder revived after the flag (still inside the 3h `_is_live_now` race window) truncates the full-race recording; both the app's and the watcher's files were overwritten |
 | 5 | Low | Logs | Journal flooded with `use_container_width` deprecation (removal date already passed) and NumPy generic-timedelta warning at `pages/14_Live_Race.py` `cutoff = latest_ts - pd.Timedelta(minutes=5)` |
 
+### Phase 3 status (2026-12-06, branch `live-app/phase3-solver`)
+
+Measured with `tools/backtest_strike.py` on this race plus the Qatar recording: every
+adjacent pair at every leader lap is predicted, then checked against the next 10 laps. Pairs
+where either car pits or retires, or the track goes non-green, are excluded. Catch means the
+gap falls within 1.0s or the cars swap places. 355 samples.
+
+| Step | Precision (predicted catches that happened) | Mean lap error | Confidence came true (high / med / low) |
+|---|---|---|---|
+| Before | 0.52 | 2.02 | 78% / 40% / 33% |
+| Bugs 1, 9, 10, 12 (gaps, flag) | 0.46 | 2.08 | 74% / 34% / 31% |
+| + bug 7 (pace from current stint only) | 0.56 | 1.58 | 64% / 49% / 33% |
+| + bug 2 (slope needs 5 clean laps) | 0.56 | 1.45 | 63% / 52% / 25% |
+| + bug 3 (confidence capped by sample size) | 0.56 | 1.45 | **70% / 59% / 46%** |
+
+The gap fixes alone lower precision because they add predictions the solver previously
+couldn't make (every P1 pair, lapped cars). Those predictions then improve with the pace fixes.
+`tests/test_strike_backtest.py` gates precision >= 0.5, error <= 1.7 and confidence ordering
+on this recording, and skips in CI where the recording is absent. Tried and rejected: a
+3-lap pace minimum (blanked most fresh-tyre battles for no precision gain), clamping the
+slope to -0.10..+0.25 s/lap (raised error), and never using a slope (recall fell to 0.37).
+
+| Bug | Status |
+|---|---|
+| 1 | Fixed in the parser (`"LAP N"` -> 0.0), so the Streamlit page gets it too. P1 pairs have a gap on 47 of 49 laps; the other two are lead changes caught mid-update |
+| 9 | Fixed in both `intervals_from_entries` and `FeedState`: `Retired`/`Stopped` cars get NaN gaps |
+| 10 | Fixed for the live app: battles pass the feed's interval to `compute_strike(gap_seconds=...)`. The Streamlit Strike page still differences gaps to the leader |
+| 12 | Fixed: `compute_strike` returns "Race distance complete" once the lap count reaches the race distance |
+| 2 | Fixed: slope only from 5+ clean laps, otherwise flat mean pace |
+| 3 | Fixed: confidence capped at low under 3 clean laps and medium under 5 |
+| 7 | Partly fixed: pace and slope come from the current stint only, so in-laps and old tyres drop out. Still open: pending stops are not modelled (a car that must still pit is predicted as if it won't) |
+
+Still open from this list: 4 and 13 (Phase 4, `LiveSource` owns the recorder), 5, 6 (gone by
+design in the live app, still present on the Streamlit page) and 8.
+
 ### 11. Live tick cost still grows with session length (Qatar regression, second layer)
 
 - **Measured** from the journal: time between successive renders of `pages/14_Live_Race.py`

@@ -27,6 +27,18 @@ import pandas as pd
 # change or tire degradation phase shows up quickly.
 PACE_WINDOW = 5
 
+# Clean laps needed in the current stint before trusting a pace (mean) or a
+# degradation slope (line fit). Chosen with tools/backtest_strike.py against
+# the 2026 Abu Dhabi and Qatar recordings: a 3-lap pace minimum blanked most
+# fresh-tyre battles for no precision gain, and fitting slopes below 5 laps
+# worsened lap error. A slope clamp was also tried and did not help. Rerun the
+# backtest before changing these.
+MIN_PACE_LAPS = 2
+MIN_DEG_LAPS = 5
+# (fewer than N clean laps, highest confidence allowed), checked in order.
+SAMPLE_CAPS = ((3, "low"), (MIN_DEG_LAPS, "medium"))
+_CONF_RANK = {"low": 0, "medium": 1, "high": 2}
+
 # Outliers (yellow flags, lifts) — clip laps that are this much slower than
 # the driver's median over the window before computing the mean.
 OUTLIER_FACTOR = 1.05
@@ -102,12 +114,20 @@ def eta_summary(result: StrikeResult) -> tuple[str, str]:
 
 # -- Internal helpers -------------------------------------------------------
 
-def _clean_laps(laps_df: pd.DataFrame, driver_number: int, window: int = PACE_WINDOW) -> pd.DataFrame:
-    """Recent valid laps for one driver: drop pit in/out and outlier-slow laps."""
+def _clean_laps(
+    laps_df: pd.DataFrame, driver_number: int, window: int = PACE_WINDOW, since_lap: int | None = None,
+) -> pd.DataFrame:
+    """Recent valid laps for one driver: drop pit in/out and outlier-slow laps.
+
+    ``since_lap`` restricts the window to the driver's current tyre stint, so
+    a fit never mixes old-tyre laps (and the in-lap) with new-tyre laps.
+    """
     if laps_df.empty:
         return laps_df
 
     d = laps_df[laps_df["driver_number"] == driver_number].copy()
+    if since_lap is not None:
+        d = d[d["lap_number"] >= since_lap]
     if d.empty:
         return d
 
@@ -128,9 +148,10 @@ def _clean_laps(laps_df: pd.DataFrame, driver_number: int, window: int = PACE_WI
     return d.tail(window)
 
 
-def _pace(laps_df: pd.DataFrame, driver_number: int, window: int = PACE_WINDOW) -> float | None:
+def _pace(laps_df: pd.DataFrame, driver_number: int, window: int = PACE_WINDOW,
+          since_lap: int | None = None) -> float | None:
     """Mean lap duration over the last ``window`` clean laps."""
-    clean = _clean_laps(laps_df, driver_number, window=window)
+    clean = _clean_laps(laps_df, driver_number, window=window, since_lap=since_lap)
     if clean.empty or len(clean) < 2:
         return None
     return float(clean["lap_duration"].mean())
@@ -141,25 +162,26 @@ def _pace_and_deg(
     driver_number: int,
     current_lap: int,
     window: int = PACE_WINDOW,
+    since_lap: int | None = None,
 ) -> tuple[float | None, float | None]:
     """Projected pace at ``current_lap`` plus per-lap degradation slope.
 
-    Returns ``(pace_at_current_lap, slope_s_per_lap)``. With ≥3 clean laps
-    we fit a line and read the projected lap time at ``current_lap`` plus
-    its slope. With exactly 2 clean laps we return the mean and slope=0
-    (not enough points to fit reliably). Returns ``(None, None)`` if pace
-    can't be estimated at all.
+    Returns ``(pace_at_current_lap, slope_s_per_lap)``, or ``(None, None)``
+    with fewer than ``MIN_PACE_LAPS`` clean laps. Below ``MIN_DEG_LAPS`` the
+    slope is 0 and pace is the plain mean: a line through three noisy laps
+    swings by tenths per lap and, projected forward, invents catches (Abu
+    Dhabi 2026, bug 2). With enough laps pace is read off the fitted line at
+    ``current_lap``.
     """
-    clean = _clean_laps(laps_df, driver_number, window=window)
-    if clean.empty or len(clean) < 2:
+    clean = _clean_laps(laps_df, driver_number, window=window, since_lap=since_lap)
+    if len(clean) < MIN_PACE_LAPS:
         return None, None
-    if len(clean) < 3:
-        return float(clean["lap_duration"].mean()), 0.0
-    x = clean["lap_number"].astype(float).values
     y = clean["lap_duration"].astype(float).values
-    slope, intercept = np.polyfit(x, y, 1)
-    pace_now = intercept + slope * current_lap
-    return float(pace_now), float(slope)
+    if len(clean) < MIN_DEG_LAPS:
+        return float(y.mean()), 0.0
+    x = clean["lap_number"].astype(float).values
+    slope = float(np.polyfit(x, y, 1)[0])
+    return float(y.mean() + slope * (current_lap - x.mean())), slope
 
 
 def _laps_to_catch(
@@ -184,9 +206,9 @@ def _laps_to_catch(
     return None
 
 
-def _consistency(laps_df: pd.DataFrame, driver_number: int) -> float | None:
+def _consistency(laps_df: pd.DataFrame, driver_number: int, since_lap: int | None = None) -> float | None:
     """Stdev of recent clean laps. Lower = more consistent = higher confidence."""
-    clean = _clean_laps(laps_df, driver_number, window=PACE_WINDOW)
+    clean = _clean_laps(laps_df, driver_number, window=PACE_WINDOW, since_lap=since_lap)
     if len(clean) < 3:
         return None
     return float(clean["lap_duration"].std(ddof=0))
@@ -225,6 +247,17 @@ def _gap_between(intervals_df: pd.DataFrame, chaser: int, target: int) -> float 
         return None
 
 
+def _stint_start(stints_df: pd.DataFrame, driver_number: int) -> int | None:
+    """First lap worth timing in the driver's current stint: the lap after the
+    stint began, since that first lap is an out-lap (or the standing start)."""
+    if stints_df.empty:
+        return None
+    d = stints_df[stints_df["driver_number"] == driver_number]
+    if d.empty:
+        return None
+    return int(d.sort_values("stint_number").iloc[-1]["lap_start"]) + 1
+
+
 def _tire_info(stints_df: pd.DataFrame, laps_df: pd.DataFrame, driver_number: int) -> dict:
     """Current compound and tire age for a driver."""
     if stints_df.empty:
@@ -249,8 +282,14 @@ def _confidence_label(
     gap: float,
     chaser_deg: float | None = None,
     target_deg: float | None = None,
+    sample_laps: int | None = None,
 ) -> tuple[str, list[str]]:
-    """Heuristic confidence rating with human-readable factors driving it."""
+    """Heuristic confidence rating with human-readable factors driving it.
+
+    ``sample_laps`` is the smaller of the two drivers' clean-lap counts in
+    their current stints. A pace read off a handful of laps can't be rated
+    above ``SAMPLE_CAPS`` allows, however clear it looks (bug 3).
+    """
     notes: list[str] = []
     score = 0  # higher = more confident
 
@@ -301,11 +340,14 @@ def _confidence_label(
         notes.append("Within 1 second — slipstream + override range")
         score += 1
 
-    if score >= 3:
-        return "high", notes
-    if score >= 1:
-        return "medium", notes
-    return "low", notes
+    label = "high" if score >= 3 else "medium" if score >= 1 else "low"
+    if sample_laps is not None:
+        for below, cap in SAMPLE_CAPS:
+            if sample_laps < below and _CONF_RANK[label] > _CONF_RANK[cap]:
+                notes.append(f"Only {sample_laps} clean laps on these tyres — rated {cap} at most")
+                label = cap
+                break
+    return label, notes
 
 
 # -- Public API -------------------------------------------------------------
@@ -318,6 +360,7 @@ def compute_strike(
     stints_df: pd.DataFrame,
     drivers_df: pd.DataFrame,
     total_laps: int | None = None,
+    gap_seconds: float | None = None,
 ) -> StrikeResult:
     """Predict laps until the chaser catches the target.
 
@@ -329,6 +372,10 @@ def compute_strike(
     stints_df : output of ``data.live.get_stints``
     drivers_df : output of ``data.live.get_drivers`` — used for display names
     total_laps : optional total race distance to compute laps remaining
+    gap_seconds : the chaser's gap to the target when the caller knows it
+        directly (the feed's interval to the car ahead, for adjacent cars).
+        It stays numeric when gap-to-leader doesn't (the leader's "LAP N",
+        lapped cars), so it beats differencing gaps to the leader.
     """
     def _name(num: int) -> str:
         if drivers_df.empty:
@@ -349,10 +396,15 @@ def compute_strike(
         laps_remaining=None,
     )
 
-    gap = _gap_between(intervals_df, chaser_number, target_number)
+    if gap_seconds is not None and not pd.isna(gap_seconds):
+        gap = float(gap_seconds)
+    else:
+        gap = _gap_between(intervals_df, chaser_number, target_number)
     current_lap = int(laps_df["lap_number"].max()) if not laps_df.empty else 0
-    chaser_pace, chaser_deg = _pace_and_deg(laps_df, chaser_number, current_lap)
-    target_pace, target_deg = _pace_and_deg(laps_df, target_number, current_lap)
+    chaser_since = _stint_start(stints_df, chaser_number)
+    target_since = _stint_start(stints_df, target_number)
+    chaser_pace, chaser_deg = _pace_and_deg(laps_df, chaser_number, current_lap, since_lap=chaser_since)
+    target_pace, target_deg = _pace_and_deg(laps_df, target_number, current_lap, since_lap=target_since)
 
     result.gap_seconds = gap
     result.chaser_pace = chaser_pace
@@ -370,6 +422,9 @@ def compute_strike(
     }
 
     # Bail-out conditions ---------------------------------------------------
+    if total_laps and current_lap >= total_laps:
+        result.verdict = "Race distance complete"
+        return result
     if gap is None:
         result.verdict = "No live gap data yet"
         return result
@@ -378,7 +433,8 @@ def compute_strike(
         return result
     if chaser_pace is None or target_pace is None:
         result.verdict = "Not enough laps to estimate pace"
-        result.notes.append(f"Need at least {PACE_WINDOW} laps each. Try again in a few laps.")
+        result.notes.append(
+            f"Need {MIN_PACE_LAPS} clean laps each on current tyres. Try again in a few laps.")
         return result
 
     pace_delta = target_pace - chaser_pace
@@ -427,13 +483,17 @@ def compute_strike(
 
     confidence, why = _confidence_label(
         pace_delta=pace_delta,
-        chaser_consistency=_consistency(laps_df, chaser_number),
-        target_consistency=_consistency(laps_df, target_number),
+        chaser_consistency=_consistency(laps_df, chaser_number, chaser_since),
+        target_consistency=_consistency(laps_df, target_number, target_since),
         chaser_age=chaser_tire["tyre_age"],
         target_age=target_tire["tyre_age"],
         gap=gap,
         chaser_deg=chaser_deg,
         target_deg=target_deg,
+        sample_laps=min(
+            len(_clean_laps(laps_df, chaser_number, since_lap=chaser_since)),
+            len(_clean_laps(laps_df, target_number, since_lap=target_since)),
+        ),
     )
     result.confidence = confidence
     result.notes.extend(why)
