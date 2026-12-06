@@ -48,6 +48,7 @@ import streamlit as st
 
 from data import f1_live_client as _live_client
 from data import f1_signalr as _live_signalr
+from live.schedule import DEFAULT_DURATION_H, LIVE_DURATIONS_H
 
 # Quiet FastF1's INFO chatter so Streamlit logs aren't noisy.
 fastf1.set_log_level("WARNING")
@@ -124,8 +125,8 @@ def _has_live_timing(session_key: str) -> bool:
 # live session and isn't addressable by key, so we must only record the one
 # session whose live window contains "now" — otherwise viewing an already-ended
 # earlier session would capture the live session's data and mislabel it.
-_LIVE_DURATIONS_H = {"Race": 3.0, "Sprint": 1.5}
-_DEFAULT_DURATION_H = 2.0  # practice / qualifying, with buffer
+_LIVE_DURATIONS_H = LIVE_DURATIONS_H
+_DEFAULT_DURATION_H = DEFAULT_DURATION_H
 
 
 def _is_live_now(session_key: str) -> bool:

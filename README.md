@@ -181,6 +181,11 @@ python -m live.server --replay RECORDING --speed 10 --start-lap 20   # :8502
 cd live_web && npm install && npm run dev                            # http://localhost:5173
 ```
 
+Live, as the Pi runs it (`deploy/f1-live.service`): `python -m live.server --live DIR` records
+each scheduled session to `DIR/<session>.txt` on its own and serves the committed
+`live_web/dist`. After changing `live_web/src`, run `npm run build` and commit `dist/`; CI
+fails on a stale build.
+
 The replay bar sets speed, pause and lap. `?fixture=NAME` shows the frozen design snapshots
 instead of the stream.
 
@@ -190,4 +195,5 @@ instead of the stream.
 | `node scripts/live_check.mjs OUT [URL]` | Smoke-test the running stream: order changes, page errors |
 | `node scripts/axe_live.mjs [URL]` | axe against the running live page |
 | `python -m tools.bench_replay RECORDING` | Per-tick view cost over a full race (bug 11 gate) |
+| `python -m tools.backtest_strike RECORDING ...` | Time-to-Strike predictions vs what happened |
 | `python -m tools.extract_snapshots RECORDING --lap N --end --prefix NAME` | Freeze design fixtures |

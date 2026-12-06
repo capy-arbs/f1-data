@@ -74,6 +74,28 @@ Recorder — thread alive: True · ws connected: True · file: <growing> bytes
 
 Passed on this Pi during the 2026-07-19 Belgian GP race: the recorder streamed the full race (~4.6MB, all 22 drivers) with Time-to-Strike running clean against the live data. One caveat found: a half-dead websocket (`ws connected: True` but file frozen) stalls the feed until the thread dies and revives (~9 min observed) — see project_notes.md → Known Issues (stall watchdog).
 
+## 7. Box-Box Live service (tailnet only until a tunnel route is approved)
+The push-based live view (`live/`, `live_web/dist`). It records every scheduled session on its
+own into `/var/lib/f1-live/recordings/` (append-only, one file per session) and serves
+`http://astrova-pi:8502`. Runs from the same checkout and venv as the Streamlit app.
+```bash
+cp deploy/f1-live.service /etc/systemd/system/
+cp deploy/f1-dashboard-update.service /etc/systemd/system/   # also restarts f1-live when enabled
+echo 'f1dash ALL=(root) NOPASSWD: /usr/bin/systemctl restart f1-dashboard.service, /usr/bin/systemctl restart f1-live.service' \
+  > /etc/sudoers.d/f1dash-restart
+chmod 440 /etc/sudoers.d/f1dash-restart
+visudo -c
+systemctl daemon-reload
+systemctl enable --now f1-live
+curl -s localhost:8502/api/source     # {"mode": "live", "next_session": {...}, ...}
+```
+Logs: `journalctl -u f1-live -f`. Between sessions the page shows the next session; it goes
+live on its own. A restart mid-session rebuilds state from that session's recording.
+
+Both apps record the feed during a session (two sockets) until the Streamlit Live page is
+retired. Recordings are never truncated, so they double as the offseason replay data:
+`python -m live.server --replay /var/lib/f1-live/recordings/<file>.txt`.
+
 ## Notes
 - No F1TV token needed — the free-token SignalR path (`lambda: ""` in `data/f1_signalr.py`) is unchanged.
 - Logs: `journalctl -u f1-dashboard -f` (app), `journalctl -u f1-dashboard-update -f` (updater).

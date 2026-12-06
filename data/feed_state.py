@@ -58,12 +58,15 @@ class FeedState:
     stints: dict[str, dict] = field(default_factory=dict)         # _collect_stint_state
     cur_laps: dict[str, int] = field(default_factory=dict)
     race_control: list[dict] = field(default_factory=list)
+    _rc_seen: set[tuple] = field(default_factory=set)
 
     _lap_counter: dict[str, dict] = field(default_factory=dict)   # {"n": int, "pit_out": bool}
     _lap_rows: list[dict] = field(default_factory=list)
     _intervals: dict[int, _Latest] = field(default_factory=dict)
     _positions: dict[int, _Latest] = field(default_factory=dict)
     _laps_cache: tuple | None = None
+    _drivers_cache: tuple | None = None
+    _driverlist_version: int = 0
 
     # -- folding -------------------------------------------------------------
 
@@ -89,6 +92,8 @@ class FeedState:
             self._apply_race_control(data)
         elif topic in _MERGED_TOPICS:
             flc._deep_merge(self.merged.setdefault(topic, {}), data)
+            if topic == "DriverList":
+                self._driverlist_version += 1
         elif topic in _LINE_TOPICS:
             target = self.other_lines.setdefault(topic, {})
             for drv, upd in (data.get("Lines") or {}).items():
@@ -169,13 +174,22 @@ class FeedState:
             items = msgs
         else:
             return
-        self.race_control.extend(m for m in items if isinstance(m, dict))
+        # A reconnect resends the whole message history in its snapshot.
+        for m in items:
+            if not isinstance(m, dict):
+                continue
+            key = (m.get("Utc"), m.get("Category"), m.get("Message"))
+            if key not in self._rc_seen:
+                self._rc_seen.add(key)
+                self.race_control.append(m)
 
     # -- frames (same columns as f1_live_client.*_from_entries) --------------
 
     def drivers_df(self) -> pd.DataFrame:
-        state = self.merged.get("DriverList")
-        return flc.drivers_from_entries([("", state)] if state else [])
+        if self._drivers_cache is None or self._drivers_cache[0] != self._driverlist_version:
+            df = flc.drivers_from_state(self.merged.get("DriverList") or {})
+            self._drivers_cache = (self._driverlist_version, df)
+        return self._drivers_cache[1]
 
     def latest_intervals_df(self) -> pd.DataFrame:
         """One row per driver: what ``data.live.latest_intervals`` returns."""
@@ -219,8 +233,7 @@ class FeedState:
         return pd.DataFrame(rows, columns=cols)
 
     def classification_df(self) -> pd.DataFrame:
-        lines = self.lines
-        return flc.classification_from_entries([("", {"Lines": lines})] if lines else [])
+        return flc.classification_from_lines(self.lines)
 
     def lap_count(self) -> tuple[int | None, int | None]:
         lc = self.merged.get("LapCount")

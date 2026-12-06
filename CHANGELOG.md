@@ -20,6 +20,15 @@ Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHAB
   overtakes and flash green or red. Stream is gzipped per connection (about 0.75 KB/s per
   viewer at 1x, 53x smaller than raw).
 
+- Box-Box Live records live sessions by itself (not deployed yet): `python -m live.server
+  --live DIR` connects from the F1 schedule, keeps one append-only recording per session,
+  reconnects a silent feed after 45s and survives restarts mid-session. Between sessions the
+  page shows the next one. Measured on the Pi: 8% of one core at 1x with a viewer.
+- Box-Box Live battle cards stay in position order (fight for P1, then P2, ...) and no
+  longer re-sort as gaps change. "Choose drivers" limits them to the fights involving your
+  drivers and highlights those drivers in the tower; the choice is remembered. Replaces the
+  per-pair pin.
+
 ### Fixed
 - Live view cost no longer grows with session length (bug 11): `data/feed_state.py` folds each
   feed record once. Median view build is 3 ms from lap 10 to the flag of a full race, where
@@ -36,6 +45,9 @@ Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHAB
   come true 59% of the time (was 40%). (Bugs 2, 3, 7)
 - Live battles use the feed's interval to the car ahead, so lapped cars get predictions
   (bug 10).
+- Live timestamp parsing (`_parse_ts`) no longer guesses the date format on every record.
+  It was 95% of the cost of reading the feed: on the Pi, folding records went from 24.5 ms
+  to 0.9 ms per update. The Streamlit Live page uses the same parser.
 
 ## 2026-11-29
 

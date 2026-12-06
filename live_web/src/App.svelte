@@ -4,13 +4,14 @@
   import Battles from './lib/Battles.svelte';
   import RaceControl from './lib/RaceControl.svelte';
   import ReplayBar from './lib/ReplayBar.svelte';
+  import Idle from './lib/Idle.svelte';
   import { announcements } from './lib/announce';
   import { connectStream, type Connection } from './lib/stream.svelte';
   import type { View } from './lib/types';
 
   type FixtureEntry = { name: string; label: string };
 
-  const PIN_KEY = 'boxbox.pinnedBattle';
+  const FAV_KEY = 'boxbox.favourites';
   const MOVE_FLASH_MS = 1500;
   const fixtureMode = new URL(location.href).searchParams.has('fixture');
 
@@ -18,18 +19,25 @@
   let current = $state<string>('');
   let view = $state<View | null>(null);
   let error = $state<string | null>(null);
-  let pinned = $state<string | null>(localStorage.getItem(PIN_KEY));
+  let favourites = $state<number[]>(readFavourites());
   let announcement = $state('');
   let connection = $state<Connection>('connecting');
   let moved = $state<Record<number, 'gained' | 'lost'>>({});
 
   const sessionEnded = $derived(['Finished', 'Finalised', 'Ends'].includes(view?.session.status ?? ''));
-  const pinnedPair = $derived(pinned ? pinned.split('-').map(Number) : []);
 
-  function setPinned(key: string | null) {
-    pinned = key;
-    if (key) localStorage.setItem(PIN_KEY, key);
-    else localStorage.removeItem(PIN_KEY);
+  function readFavourites(): number[] {
+    try {
+      const v = JSON.parse(localStorage.getItem(FAV_KEY) ?? '[]');
+      return Array.isArray(v) ? v.filter((n) => Number.isInteger(n)) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function setFavourites(nums: number[]) {
+    favourites = nums;
+    localStorage.setItem(FAV_KEY, JSON.stringify(nums));
   }
 
   /** Single entry point for every new view: announcements, overtake flash. */
@@ -97,7 +105,9 @@
 
 <a class="skip" href="#timing">Skip to timing</a>
 
-{#if view}
+{#if view && !fixtureMode && view.tower.length === 0}
+  <Idle />
+{:else if view}
   <Header
     {view}
     source={fixtureMode
@@ -121,9 +131,9 @@
   {/if}
 
   <main class="layout">
-    <div id="timing" tabindex="-1"><Tower rows={view.tower} highlight={pinnedPair} {moved} /></div>
+    <div id="timing" tabindex="-1"><Tower rows={view.tower} highlight={favourites} {moved} /></div>
     <aside class="side">
-      <Battles battles={view.battles} rows={view.tower} {pinned} onpin={setPinned} ended={sessionEnded} />
+      <Battles battles={view.battles} rows={view.tower} {favourites} onfavourites={setFavourites} ended={sessionEnded} />
       <RaceControl messages={view.race_control} />
     </aside>
   </main>

@@ -209,10 +209,16 @@ def _parse_ts(ts_str: str, session_start: pd.Timestamp | None) -> pd.Timestamp:
     # session-relative "H:MM:SS.mmm". Detect ISO and parse it as an absolute
     # naive-UTC datetime so both sources flow through one code path.
     if "T" in ts_str:
-        ts = pd.to_datetime(ts_str, utc=True, errors="coerce")
+        # pd.Timestamp's C ISO parser, not pd.to_datetime: the latter guesses
+        # the format with dateutil on every call and was 95% of the cost of
+        # folding a race (FeedState.apply, ~1.8 ms per record on the Pi).
+        try:
+            ts = pd.Timestamp(ts_str)
+        except ValueError:
+            return pd.NaT
         if ts is pd.NaT:
             return pd.NaT
-        return ts.tz_localize(None)
+        return ts.tz_convert("UTC").tz_localize(None) if ts.tzinfo is not None else ts
     try:
         parts = _TS_SPLIT.split(ts_str.strip())
         h = int(parts[0]) if len(parts) > 0 else 0
@@ -373,7 +379,13 @@ def drivers_from_entries(entries) -> pd.DataFrame:
     if not entries:
         return empty
 
-    state = _build_state(entries)
+    return drivers_from_state(_build_state(entries))
+
+
+def drivers_from_state(state: dict) -> pd.DataFrame:
+    """Driver table from an already-merged DriverList state."""
+    empty = pd.DataFrame(columns=["driver_number", "name_acronym", "full_name",
+                                   "team_name", "team_colour"])
     rows = []
     for num, info in state.items():
         if not isinstance(info, dict):
@@ -580,7 +592,13 @@ def classification_from_entries(timing) -> pd.DataFrame:
         for drv, updates in (data.get("Lines") or {}).items():
             drv_state.setdefault(drv, {})
             _deep_merge(drv_state[drv], updates)
+    return classification_from_lines(drv_state)
 
+
+def classification_from_lines(drv_state: dict[str, dict]) -> pd.DataFrame:
+    """Classification from already-merged per-driver TimingData lines."""
+    cols = ["driver_number", "position", "status", "retired"]
+    empty = pd.DataFrame(columns=cols)
     rows = []
     for drv, st in drv_state.items():
         dn = _safe_int(drv)

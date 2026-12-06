@@ -19,6 +19,9 @@ ExecStart=/bin/bash -c '\
   if [ "$before" != "$after" ]; then \
     /opt/f1-dashboard/.venv/bin/pip install -r requirements.txt --only-binary=:all: -q; \
     sudo /usr/bin/systemctl restart f1-dashboard.service; \
+    if systemctl is-enabled --quiet f1-live.service; then \
+      sudo /usr/bin/systemctl restart f1-live.service; \
+    fi; \
   fi'
 
 [Install]
