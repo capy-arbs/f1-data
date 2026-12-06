@@ -51,6 +51,8 @@ Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHAB
 - Box-Box Live's Time to Strike panel sits under the timing tower instead of below the battle
   cards, with the prediction and its inputs side by side on wide screens. "Details" on a
   battle brings the whole panel into view.
+- The tyre strategy chart sits under Time to Strike, beside race control, with tighter rows,
+  instead of across the bottom of the page.
 - The "results missing for recent races" warning moved from the Live page to Standings.
 
 ### Fixed
