@@ -58,6 +58,7 @@ class FeedState:
     stints: dict[str, dict] = field(default_factory=dict)         # _collect_stint_state
     cur_laps: dict[str, int] = field(default_factory=dict)
     race_control: list[dict] = field(default_factory=list)
+    _rc_seen: set[tuple] = field(default_factory=set)
 
     _lap_counter: dict[str, dict] = field(default_factory=dict)   # {"n": int, "pit_out": bool}
     _lap_rows: list[dict] = field(default_factory=list)
@@ -169,7 +170,14 @@ class FeedState:
             items = msgs
         else:
             return
-        self.race_control.extend(m for m in items if isinstance(m, dict))
+        # A reconnect resends the whole message history in its snapshot.
+        for m in items:
+            if not isinstance(m, dict):
+                continue
+            key = (m.get("Utc"), m.get("Category"), m.get("Message"))
+            if key not in self._rc_seen:
+                self._rc_seen.add(key)
+                self.race_control.append(m)
 
     # -- frames (same columns as f1_live_client.*_from_entries) --------------
 

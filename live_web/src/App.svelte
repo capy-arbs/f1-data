@@ -4,6 +4,7 @@
   import Battles from './lib/Battles.svelte';
   import RaceControl from './lib/RaceControl.svelte';
   import ReplayBar from './lib/ReplayBar.svelte';
+  import Idle from './lib/Idle.svelte';
   import { announcements } from './lib/announce';
   import { connectStream, type Connection } from './lib/stream.svelte';
   import type { View } from './lib/types';
@@ -97,7 +98,9 @@
 
 <a class="skip" href="#timing">Skip to timing</a>
 
-{#if view}
+{#if view && !fixtureMode && view.tower.length === 0}
+  <Idle />
+{:else if view}
   <Header
     {view}
     source={fixtureMode

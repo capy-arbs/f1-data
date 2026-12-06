@@ -1,6 +1,11 @@
 """Box-Box Live server: feed source -> view model -> browsers over SSE.
 
+    python -m live.server --live ARCHIVE_DIR
     python -m live.server --replay RECORDING [--speed 10] [--start-lap 20]
+
+``--live`` records whatever session the schedule says is on track into
+ARCHIVE_DIR and serves it; ``--replay`` plays a saved recording, with
+``/api/replay`` controls.
 
 One background loop advances the source and rebuilds the view (in a worker
 thread) only when new records arrived; every connected browser receives the
@@ -14,6 +19,7 @@ import argparse
 import asyncio
 import contextlib
 import json
+import logging
 import os
 import time
 import zlib
@@ -26,15 +32,24 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from live.sources import ReplaySource
+from live.sources import LiveSource, ReplaySource
 from live.view_model import BattleCache, build_view
 
 DIST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "live_web", "dist")
 HEARTBEAT_S = 15.0
 
 
+Source = LiveSource | ReplaySource
+
+
+def source_status(source: Source) -> dict:
+    if isinstance(source, ReplaySource):
+        return {"mode": "replay", **asdict(source.status())}
+    return source.status()
+
+
 class Hub:
-    def __init__(self, source: ReplaySource, tick_s: float):
+    def __init__(self, source: Source, tick_s: float):
         self.source = source
         self.tick_s = tick_s
         self.cache = BattleCache()
@@ -75,7 +90,7 @@ class Hub:
                 return False
 
 
-def create_app(source: ReplaySource, tick_s: float = 0.5) -> Starlette:
+def create_app(source: Source, tick_s: float = 0.5) -> Starlette:
     hub = Hub(source, tick_s)
 
     async def stream(request: Request) -> StreamingResponse:
@@ -110,6 +125,9 @@ def create_app(source: ReplaySource, tick_s: float = 0.5) -> Starlette:
             return JSONResponse({"error": "no data yet"}, status_code=503)
         return Response(hub.view_json, media_type="application/json")
 
+    async def status(_: Request) -> JSONResponse:
+        return JSONResponse({**source_status(source), "build_ms": round(hub.build_ms, 1)})
+
     async def replay(request: Request) -> JSONResponse:
         if request.method == "POST":
             body = await request.json()
@@ -124,23 +142,31 @@ def create_app(source: ReplaySource, tick_s: float = 0.5) -> Starlette:
     routes = [
         Route("/api/stream", stream),
         Route("/api/view", view),
-        Route("/api/replay", replay, methods=["GET", "POST"]),
+        Route("/api/source", status),
     ]
+    if isinstance(source, ReplaySource):
+        routes.append(Route("/api/replay", replay, methods=["GET", "POST"]))
     if os.path.isdir(DIST):
         routes.append(Mount("/", StaticFiles(directory=DIST, html=True)))
 
     @contextlib.asynccontextmanager
     async def lifespan(_app):
+        if isinstance(source, LiveSource):
+            source.start()
         task = asyncio.create_task(hub.run())
         yield
         task.cancel()
+        if isinstance(source, LiveSource):
+            await asyncio.to_thread(source.stop)
 
     return Starlette(routes=routes, lifespan=lifespan)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Box-Box Live server")
-    ap.add_argument("--replay", required=True, help="SignalR recording to play back")
+    mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--live", metavar="ARCHIVE_DIR", help="record live sessions here and serve them")
+    mode.add_argument("--replay", metavar="RECORDING", help="SignalR recording to play back")
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--start-lap", type=int)
     ap.add_argument("--tick", type=float, default=0.5, help="seconds between view rebuilds")
@@ -148,7 +174,12 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8502)
     args = ap.parse_args()
 
-    source = ReplaySource(args.replay, speed=args.speed, start_lap=args.start_lap)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    logging.getLogger("fastf1").setLevel(logging.WARNING)
+    if args.live:
+        source: Source = LiveSource(args.live)
+    else:
+        source = ReplaySource(args.replay, speed=args.speed, start_lap=args.start_lap)
     uvicorn.run(create_app(source, args.tick), host=args.host, port=args.port, log_level="warning")
 
 

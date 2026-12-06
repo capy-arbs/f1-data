@@ -54,6 +54,8 @@ _RECORDING_DIR = os.environ.get(
     "F1_LIVE_RECORDING_DIR", os.path.join(tempfile.gettempdir(), "f1_live")
 )
 
+_CONNECT_TIMEOUT_S = 30
+
 _LOCK = threading.Lock()
 _RECORDERS: dict[str, _Recorder] = {}
 
@@ -93,7 +95,12 @@ class FreeSignalRClient(SignalRClient):
         self._connection.on("feed", self._on_message)
         self._connection.start()
 
+        # Bounded: an open that never completes used to spin here forever with
+        # the thread alive, so nothing ever revived the recorder.
+        deadline = _time.monotonic() + _CONNECT_TIMEOUT_S
         while not self._is_connected:
+            if _time.monotonic() > deadline:
+                raise TimeoutError(f"SignalR did not connect within {_CONNECT_TIMEOUT_S}s")
             _time.sleep(0.1)
 
         self._connection.send(
