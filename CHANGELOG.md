@@ -7,11 +7,25 @@ refreshes from the Monday/Wednesday bot are not listed.
 Sections follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): Added, Changed,
 Fixed, Removed.
 
+## Unreleased
+
 ## 2026-12-06
 
 Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHABI.md`.
 
 ### Added
+- Box-Box Live tyre strategy chart: every driver's stints by lap, coloured by compound, with
+  used sets striped and the current lap marked. Your chosen drivers are underlined.
+- Box-Box Live Time to Strike for any two drivers, not just neighbours: pace, tyre wear,
+  tyres and the reasons behind the confidence rating. "Details" on a battle card opens it.
+  The gap between non-adjacent cars adds up the intervals between them, so it still works
+  when a lapped car sits in between.
+- Box-Box Live replays of past sessions: every recorded session is listed (on the idle page
+  and under "Watch a past session"), and each viewer gets their own replay with pause, speed
+  and jump-to-lap, plus Time to Strike against it. `?replay=<recording>` links straight to
+  one. Replays pause while a session is live.
+- The Live Session page can show Box-Box Live inside the site (full height, with an "Open Live
+  full screen" link) once it is served at `/live/`; until then the existing page stays.
 - Box-Box Live design preview (`live_web/`, not deployed): broadcast-style timing tower and
   battle cards, rendered from real race snapshots frozen out of saved feed recordings
   (`tools/extract_snapshots.py`, `live/view_model.py`).
@@ -30,6 +44,8 @@ Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHAB
   per-pair pin.
 
 ### Fixed
+- Time-to-Strike notes said a target whose tyres fade faster makes the gap widen; it
+  shrinks. A chaser that is currently slower no longer gets a "+-0.40 s/lap" advantage note.
 - Live view cost no longer grows with session length (bug 11): `data/feed_state.py` folds each
   feed record once. Median view build is 3 ms from lap 10 to the flag of a full race, where
   the Streamlit page's render grew from 10s to 90s. Parity with the existing shaping

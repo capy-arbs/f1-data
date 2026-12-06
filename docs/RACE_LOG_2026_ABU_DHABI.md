@@ -124,6 +124,17 @@ The view-build gains come from `compute_strike` cleaning each driver's laps once
 times; classification built from the merged lines with no deep copy; and the driver table
 cached until DriverList changes.
 
+### After Phase 4: closing the gaps before the old Live page retires (2026-12-06, branch `live-app/gaps`)
+
+| Item | Status |
+|---|---|
+| Tyre strategy chart | Done (`867128b`) |
+| Time to Strike for any two drivers | Done (`29bf049`); also fixed notes that said the gap would widen when it shrinks |
+| Past-session replays | Done (`0b6e57a`). The archive dir is the library; one replay per viewer, shared parse, max 4, closed after 60s unwatched, refused while live. Abu Dhabi and Qatar copied into `/var/lib/f1-live/recordings/` on the Pi |
+| Served under `/live/` + embedded in Box-Box | Done (`0c49199`), gated on `BOXBOX_LIVE_URL`, so it deploys as a no-op. Tested locally: no outer scroll at 1440 and 390 wide, replay and strike work inside the frame |
+| Tunnel path rule (`deploy/pi-setup.md` section 8) | Waiting on the user: needs a time for the ~5s game blip |
+| Retire `pages/14_Live_Race.py` | After the embed is live |
+
 ### 11. Live tick cost still grows with session length (Qatar regression, second layer)
 
 - **Measured** from the journal: time between successive renders of `pages/14_Live_Race.py`

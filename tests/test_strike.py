@@ -359,7 +359,7 @@ def test_eta_summary_falls_back_to_verdict_when_no_catch():
         _result(laps_to_catch=None, eta_seconds=None, on_lap=None,
                 verdict="VER can't close on current pace")
     )
-    assert head == "—"
+    assert head == "–"
     assert detail == "VER can't close on current pace"
 
 

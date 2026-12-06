@@ -4,8 +4,10 @@
     python -m live.server --replay RECORDING [--speed 10] [--start-lap 20]
 
 ``--live`` records whatever session the schedule says is on track into
-ARCHIVE_DIR and serves it; ``--replay`` plays a saved recording, with
-``/api/replay`` controls.
+ARCHIVE_DIR and serves it. The same directory is the past-sessions library:
+``/api/recordings`` lists it and ``/api/replays`` gives each viewer their own
+replay (``live/replays.py``). ``--replay`` plays one recording for everyone,
+with ``/api/replay`` controls (development).
 
 One background loop advances the source and rebuilds the view (in a worker
 thread) only when new records arrived; every connected browser receives the
@@ -18,25 +20,23 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
-import json
 import logging
 import os
-import time
-import zlib
 from dataclasses import asdict
 
 import uvicorn
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response, StreamingResponse
+from starlette.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from live.hub import Hub, sse_response
+from live.replays import RecordingLibrary, ReplayError, ReplayManager
 from live.sources import LiveSource, ReplaySource
-from live.view_model import BattleCache, build_view
+from live.view_model import strike_detail
 
 DIST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "live_web", "dist")
-HEARTBEAT_S = 15.0
 
 
 Source = LiveSource | ReplaySource
@@ -48,77 +48,90 @@ def source_status(source: Source) -> dict:
     return source.status()
 
 
-class Hub:
-    def __init__(self, source: Source, tick_s: float):
-        self.source = source
-        self.tick_s = tick_s
-        self.cache = BattleCache()
-        self.view_json: str | None = None
-        self.seq = 0
-        self.build_ms = 0.0
-        self._built_version = -1
-        self._changed = asyncio.Condition()
+async def _control(source: ReplaySource, request: Request) -> JSONResponse | None:
+    """Apply a replay control body ({lap, speed, paused}); an error response or None."""
+    body = await request.json()
+    if "lap" in body:
+        try:
+            await asyncio.to_thread(source.seek_lap, int(body["lap"]))
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+    source.set(speed=body.get("speed"), paused=body.get("paused"))
+    return None
 
-    def _step(self) -> str | None:
-        self.source.advance()
-        with self.source.lock():
-            if self.source.version == self._built_version:
-                return None
-            t0 = time.perf_counter()
-            view = build_view(self.source.state, self.cache)
-            self._built_version = self.source.version
-        self.build_ms = (time.perf_counter() - t0) * 1e3
-        return json.dumps(view, separators=(",", ":"), allow_nan=False)
 
-    async def run(self) -> None:
-        while True:
-            started = time.monotonic()
-            payload = await asyncio.to_thread(self._step)
-            if payload is not None:
-                async with self._changed:
-                    self.view_json = payload
-                    self.seq += 1
-                    self._changed.notify_all()
-            await asyncio.sleep(max(0.0, self.tick_s - (time.monotonic() - started)))
+async def _strike(source, request: Request) -> JSONResponse:
+    try:
+        chaser, target = int(request.query_params["chaser"]), int(request.query_params["target"])
+    except (KeyError, ValueError):
+        return JSONResponse({"error": "chaser and target car numbers required"}, status_code=400)
 
-    async def wait_newer(self, seq: int, timeout: float) -> bool:
-        async with self._changed:
+    def compute() -> dict:
+        with source.lock():
+            return strike_detail(source.state, chaser, target)
+
+    return JSONResponse(await asyncio.to_thread(compute))
+
+
+def _replay_routes(manager: ReplayManager) -> list[Route]:
+    """Past sessions, live mode only: the library plus one replay per viewer."""
+
+    def guarded(handler):
+        async def wrapped(request: Request):
             try:
-                await asyncio.wait_for(self._changed.wait_for(lambda: self.seq > seq), timeout)
-                return True
-            except TimeoutError:
-                return False
+                return await handler(request)
+            except ReplayError as e:
+                return JSONResponse({"error": str(e)}, status_code=e.status)
+        return wrapped
+
+    async def recordings(_: Request) -> JSONResponse:
+        reason = manager.unavailable()
+        items = await asyncio.to_thread(manager.library.list)
+        return JSONResponse({"available": reason is None, "reason": reason,
+                             "recordings": [asdict(r) for r in items]})
+
+    async def create(request: Request) -> JSONResponse:
+        body = await request.json()
+        lap = body.get("lap")
+        replay = await manager.create(str(body.get("recording", "")), int(lap) if lap is not None else None)
+        return JSONResponse(replay.status(), status_code=201)
+
+    async def one(request: Request) -> JSONResponse:
+        replay = manager.get(request.path_params["rid"])
+        if request.method == "DELETE":
+            manager.close(replay.id)
+            return JSONResponse({"closed": replay.id})
+        if request.method == "POST" and (err := await _control(replay.source, request)):
+            return err
+        return JSONResponse(replay.status())
+
+    async def stream(request: Request) -> StreamingResponse:
+        return sse_response(request, manager.get(request.path_params["rid"]).hub)
+
+    async def strike(request: Request) -> JSONResponse:
+        return await _strike(manager.get(request.path_params["rid"]).source, request)
+
+    return [
+        Route("/api/recordings", guarded(recordings)),
+        Route("/api/replays", guarded(create), methods=["POST"]),
+        Route("/api/replays/{rid}", guarded(one), methods=["GET", "POST", "DELETE"]),
+        Route("/api/replays/{rid}/stream", guarded(stream)),
+        Route("/api/replays/{rid}/strike", guarded(strike)),
+    ]
 
 
 def create_app(source: Source, tick_s: float = 0.5) -> Starlette:
     hub = Hub(source, tick_s)
+    manager = None
+    if isinstance(source, LiveSource):
+        library = RecordingLibrary(source.archive_dir, exclude=source.live_recording_id)
+        manager = ReplayManager(
+            library, tick_s,
+            blocked=lambda: "Replays pause while a session is live." if source.live_recording_id() else None,
+        )
 
     async def stream(request: Request) -> StreamingResponse:
-        # One gzip stream per connection, sync-flushed after every event so
-        # nothing is held back. Consecutive views are near-identical, so the
-        # shared compression window makes each update a fraction of its size.
-        gzip_ok = "gzip" in request.headers.get("accept-encoding", "")
-        comp = zlib.compressobj(6, zlib.DEFLATED, 31) if gzip_ok else None
-
-        def encode(text: str) -> bytes:
-            raw = text.encode()
-            return comp.compress(raw) + comp.flush(zlib.Z_SYNC_FLUSH) if comp else raw
-
-        async def events():
-            yield encode("retry: 2000\n\n")
-            seq = -1
-            while not await request.is_disconnected():
-                if hub.seq > seq and hub.view_json is not None:
-                    seq = hub.seq
-                    yield encode(f"id: {seq}\nevent: view\ndata: {hub.view_json}\n\n")
-                elif not await hub.wait_newer(seq, HEARTBEAT_S):
-                    yield encode(": keepalive\n\n")
-
-        headers = {"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"}
-        if comp:
-            headers["Content-Encoding"] = "gzip"
-            headers["Vary"] = "Accept-Encoding"
-        return StreamingResponse(events(), media_type="text/event-stream", headers=headers)
+        return sse_response(request, hub)
 
     async def view(_: Request) -> Response:
         if hub.view_json is None:
@@ -128,34 +141,48 @@ def create_app(source: Source, tick_s: float = 0.5) -> Starlette:
     async def status(_: Request) -> JSONResponse:
         return JSONResponse({**source_status(source), "build_ms": round(hub.build_ms, 1)})
 
+    async def strike(request: Request) -> JSONResponse:
+        return await _strike(source, request)
+
     async def replay(request: Request) -> JSONResponse:
-        if request.method == "POST":
-            body = await request.json()
-            if "lap" in body:
-                try:
-                    await asyncio.to_thread(source.seek_lap, int(body["lap"]))
-                except ValueError as e:
-                    return JSONResponse({"error": str(e)}, status_code=400)
-            source.set(speed=body.get("speed"), paused=body.get("paused"))
+        if request.method == "POST" and (err := await _control(source, request)):
+            return err
         return JSONResponse({**asdict(source.status()), "build_ms": round(hub.build_ms, 1)})
 
     routes = [
         Route("/api/stream", stream),
         Route("/api/view", view),
         Route("/api/source", status),
+        Route("/api/strike", strike),
     ]
     if isinstance(source, ReplaySource):
         routes.append(Route("/api/replay", replay, methods=["GET", "POST"]))
+    if manager is not None:
+        routes += _replay_routes(manager)
     if os.path.isdir(DIST):
         routes.append(Mount("/", StaticFiles(directory=DIST, html=True)))
+    # The public route is a path rule on the shared Cloudflare tunnel
+    # (boxbox.playastrova.com/live/ -> here), which forwards the full path, so
+    # everything is also served under /live. The frontend uses relative URLs
+    # and works under either.
+    routes = [
+        Route("/live", lambda _: RedirectResponse("/live/", status_code=308)),
+        Mount("/live", routes=list(routes)),
+        *routes,
+    ]
 
     @contextlib.asynccontextmanager
     async def lifespan(_app):
         if isinstance(source, LiveSource):
             source.start()
-        task = asyncio.create_task(hub.run())
+        tasks = [asyncio.create_task(hub.run())]
+        if manager is not None:
+            tasks.append(asyncio.create_task(manager.run_reaper()))
         yield
-        task.cancel()
+        for t in tasks:
+            t.cancel()
+        if manager is not None:
+            manager.shutdown()
         if isinstance(source, LiveSource):
             await asyncio.to_thread(source.stop)
 

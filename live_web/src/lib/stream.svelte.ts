@@ -1,16 +1,17 @@
 import type { View } from './types';
 
-export type Connection = 'connecting' | 'live' | 'reconnecting';
+export type Connection = 'connecting' | 'live' | 'reconnecting' | 'closed';
 
-/** Subscribes to the server's view stream. EventSource reconnects on its own;
- *  this only tracks state for the header. */
-export function connectStream(onView: (v: View) => void, onState: (c: Connection) => void): () => void {
-  const es = new EventSource('api/stream');
+/** Subscribes to a view stream. EventSource reconnects on its own after a
+ *  network drop; 'closed' means the server refused the stream (an expired
+ *  replay), which it won't retry. */
+export function connectStream(url: string, onView: (v: View) => void, onState: (c: Connection) => void): () => void {
+  const es = new EventSource(url);
   onState('connecting');
   es.addEventListener('view', (e) => {
     onState('live');
     onView(JSON.parse((e as MessageEvent).data));
   });
-  es.onerror = () => onState('reconnecting');
+  es.onerror = () => onState(es.readyState === EventSource.CLOSED ? 'closed' : 'reconnecting');
   return () => es.close();
 }

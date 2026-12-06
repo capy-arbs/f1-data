@@ -14,7 +14,10 @@ export interface TowerRow {
   best_lap: { t: number | null; lap: number | null; fastest: boolean };
   sectors: Sector[];
   tyre: { compound: string | null; age: number | null; new: boolean | null };
+  stints: Stint[];
 }
+
+export interface Stint { compound: string | null; from: number | null; to: number | null; age_start: number | null }
 
 export interface Battle {
   chaser: number; target: number; for_pos: number;
@@ -46,3 +49,10 @@ export interface View {
     wind_ms: number | null; wind_dir_deg: number | null; rain: boolean;
   } | null;
 }
+
+export interface RecordingInfo {
+  id: string; event: string; session: string; start: string | null;
+  first_lap: number | null; last_lap: number | null;
+}
+
+export const recordingLabel = (r: Pick<RecordingInfo, 'event' | 'session'>) => `${r.event}, ${r.session}`;

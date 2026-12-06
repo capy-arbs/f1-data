@@ -68,7 +68,27 @@
     "compound": "SOFT",
     "age": 24,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 14,
+     "age_start": 3
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 15,
+     "to": 34,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 35,
+     "to": 58,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 2,
@@ -117,7 +137,21 @@
     "compound": "MEDIUM",
     "age": 24,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 34,
+     "age_start": 2
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 35,
+     "to": 58,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 3,
@@ -166,7 +200,27 @@
     "compound": "SOFT",
     "age": 30,
     "new": false
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 15,
+     "age_start": 3
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 16,
+     "to": 31,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 32,
+     "to": 58,
+     "age_start": 3
+    }
+   ]
   },
   {
    "pos": 4,
@@ -215,7 +269,21 @@
     "compound": "MEDIUM",
     "age": 27,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 31,
+     "age_start": 3
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 32,
+     "to": 58,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 5,
@@ -264,7 +332,27 @@
     "compound": "SOFT",
     "age": 29,
     "new": false
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 19,
+     "age_start": 3
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 20,
+     "to": 32,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 33,
+     "to": 58,
+     "age_start": 3
+    }
+   ]
   },
   {
    "pos": 6,
@@ -313,7 +401,27 @@
     "compound": "SOFT",
     "age": 25,
     "new": false
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 16,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 17,
+     "to": 36,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 37,
+     "to": 58,
+     "age_start": 3
+    }
+   ]
   },
   {
    "pos": 7,
@@ -362,7 +470,27 @@
     "compound": "SOFT",
     "age": 23,
     "new": false
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 21,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 22,
+     "to": 38,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 39,
+     "to": 58,
+     "age_start": 3
+    }
+   ]
   },
   {
    "pos": 8,
@@ -411,7 +539,27 @@
     "compound": "SOFT",
     "age": 26,
     "new": false
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 15,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 16,
+     "to": 35,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 36,
+     "to": 58,
+     "age_start": 3
+    }
+   ]
   },
   {
    "pos": 9,
@@ -460,7 +608,21 @@
     "compound": "MEDIUM",
     "age": 42,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 16,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 17,
+     "to": 58,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 10,
@@ -509,7 +671,27 @@
     "compound": "SOFT",
     "age": 20,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 21,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 22,
+     "to": 38,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 39,
+     "to": 58,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 11,
@@ -558,7 +740,27 @@
     "compound": "SOFT",
     "age": 24,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "MEDIUM",
+     "from": 1,
+     "to": 14,
+     "age_start": 0
+    },
+    {
+     "compound": "HARD",
+     "from": 15,
+     "to": 34,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 35,
+     "to": 58,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 12,
@@ -607,7 +809,27 @@
     "compound": "SOFT",
     "age": 23,
     "new": false
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 20,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 21,
+     "to": 38,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 39,
+     "to": 58,
+     "age_start": 3
+    }
+   ]
   },
   {
    "pos": 13,
@@ -656,7 +878,21 @@
     "compound": "MEDIUM",
     "age": 36,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 22,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 23,
+     "to": 58,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 14,
@@ -705,7 +941,27 @@
     "compound": "SOFT",
     "age": 23,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 18,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 19,
+     "to": 34,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 35,
+     "to": 57,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 15,
@@ -754,7 +1010,27 @@
     "compound": "SOFT",
     "age": 16,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 24,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 25,
+     "to": 41,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 42,
+     "to": 57,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 16,
@@ -803,7 +1079,27 @@
     "compound": "SOFT",
     "age": 20,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 15,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 16,
+     "to": 37,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 38,
+     "to": 57,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 17,
@@ -852,7 +1148,27 @@
     "compound": "SOFT",
     "age": 15,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "MEDIUM",
+     "from": 1,
+     "to": 15,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 16,
+     "to": 42,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 43,
+     "to": 57,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 18,
@@ -901,7 +1217,27 @@
     "compound": "SOFT",
     "age": 21,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 23,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 24,
+     "to": 36,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 37,
+     "to": 57,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 19,
@@ -950,7 +1286,27 @@
     "compound": "SOFT",
     "age": 19,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "MEDIUM",
+     "from": 1,
+     "to": 16,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 17,
+     "to": 37,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 38,
+     "to": 56,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 20,
@@ -999,7 +1355,27 @@
     "compound": "SOFT",
     "age": 6,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 15,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 16,
+     "to": 30,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 31,
+     "to": 36,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 21,
@@ -1048,7 +1424,15 @@
     "compound": "MEDIUM",
     "age": 23,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "MEDIUM",
+     "from": 1,
+     "to": 23,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 22,
@@ -1097,7 +1481,15 @@
     "compound": "SOFT",
     "age": 0,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 1,
+     "age_start": 0
+    }
+   ]
   }
  ],
  "battles": [

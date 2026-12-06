@@ -66,6 +66,8 @@ class FeedState:
     _positions: dict[int, _Latest] = field(default_factory=dict)
     _laps_cache: tuple | None = None
     _drivers_cache: tuple | None = None
+    _stints_cache: tuple | None = None
+    _stints_version: int = 0
     _driverlist_version: int = 0
 
     # -- folding -------------------------------------------------------------
@@ -165,6 +167,7 @@ class FeedState:
                 norm = flc._normalize_stints(raw)
                 if norm:
                     flc._deep_merge(self.stints.setdefault(drv, {}), norm)
+                    self._stints_version += 1
 
     def _apply_race_control(self, data: dict) -> None:
         msgs = data.get("Messages", {})
@@ -203,7 +206,7 @@ class FeedState:
         return df
 
     def laps_df(self) -> pd.DataFrame:
-        key = (len(self._lap_rows), repr(self.stints), tuple(sorted(self.cur_laps.items())))
+        key = (len(self._lap_rows), self._stints_version, tuple(sorted(self.cur_laps.items())))
         if self._laps_cache is not None and self._laps_cache[0] == key:
             return self._laps_cache[1]
         if not self._lap_rows:
@@ -224,6 +227,14 @@ class FeedState:
         return df
 
     def stints_df(self) -> pd.DataFrame:
+        """Cached until a stint update or a lap count change (the current
+        stint's ``lap_end`` follows the driver's lap count)."""
+        key = (self._stints_version, tuple(sorted(self.cur_laps.items())))
+        if self._stints_cache is None or self._stints_cache[0] != key:
+            self._stints_cache = (key, self._build_stints_df())
+        return self._stints_cache[1]
+
+    def _build_stints_df(self) -> pd.DataFrame:
         cols = ["driver_number", "stint_number", "compound", "lap_start", "lap_end", "tyre_age_at_start"]
         bounds = flc._stint_boundaries(self.stints, self.cur_laps) if self.stints else {}
         rows = [{

@@ -12,13 +12,16 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
   await page.waitForSelector('.replay', { timeout: 10000 });
   await page.click('button.pick');  // audit with the driver picker open
   await page.locator('.chip').first().click();
+  await page.locator('.card button.details').first().click();  // and the strike panel filled
+  await page.waitForSelector('#strike .eta');
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   for (const v of res.violations) {
     bad++;
     console.log(`[${viewport.width}px] ${v.id} (${v.impact}) ${v.help}`);
     for (const n of v.nodes.slice(0, 3)) console.log(`    ${n.target.join(' ')} :: ${n.failureSummary?.split('\n')[1] ?? ''}`);
   }
-  if (viewport.width < 500) await page.screenshot({ path: `${process.env.SHOT_DIR ?? '.'}/live-${viewport.width}.png`, fullPage: false });
+  // SHOT_DIR=... also saves a screenshot per viewport.
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/live-${viewport.width}.png` });
   await context.close();
 }
 await browser.close();

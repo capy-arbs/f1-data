@@ -87,10 +87,10 @@ def eta_summary(result: StrikeResult) -> tuple[str, str]:
     The headline is the at-a-glance answer the UI puts in the big slot
     ("ETA 4 laps"); the detail says which lap that lands on and roughly how
     long it is in wall-clock terms. When there's no catch to report, the
-    headline collapses to an em dash and the detail carries the reason.
+    headline collapses to an en dash and the detail carries the reason.
     """
     if result.laps_to_catch is None:
-        return "—", result.verdict
+        return "–", result.verdict
 
     k = result.laps_to_catch
 
@@ -302,8 +302,10 @@ def _confidence_label(
     elif pace_delta >= 0.25:
         score += 1
         notes.append(f"Moderate pace advantage (+{pace_delta:.2f} s/lap)")
+    elif pace_delta >= 0:
+        notes.append(f"Small pace advantage (+{pace_delta:.2f} s/lap), could swing either way")
     else:
-        notes.append(f"Marginal pace advantage (+{pace_delta:.2f} s/lap) — could swing either way")
+        notes.append(f"Currently {-pace_delta:.2f} s/lap slower; any catch depends on tyre wear")
 
     # Consistency: large stdev means recent laps are noisy.
     noise = max(chaser_consistency or 0.0, target_consistency or 0.0)
@@ -313,17 +315,17 @@ def _confidence_label(
             notes.append(f"Both drivers running consistent laps (σ={noise:.2f}s)")
         elif noise > 0.8:
             score -= 1
-            notes.append(f"Lap times unsettled (σ={noise:.2f}s) — pace estimate is shaky")
+            notes.append(f"Lap times unsettled (σ={noise:.2f}s), so the pace estimate is shaky")
 
     # Tire age delta — fresher tires for the chaser supports a hold-up.
     if chaser_age is not None and target_age is not None:
         diff = target_age - chaser_age
         if diff >= 5:
             score += 1
-            notes.append(f"Chaser is {diff} laps fresher on tires")
+            notes.append(f"Chaser's tyres are {diff} laps fresher")
         elif diff <= -5:
             score -= 1
-            notes.append(f"Target is {abs(diff)} laps fresher — degradation may flip the gap")
+            notes.append(f"Target's tyres are {abs(diff)} laps fresher, which may flip the gap")
 
     # Degradation slope gap — target falling off faster than chaser opens
     # the window even further; the reverse closes it. ~0.05 s/lap per lap
@@ -332,21 +334,21 @@ def _confidence_label(
         deg_diff = target_deg - chaser_deg
         if deg_diff >= 0.05:
             score += 1
-            notes.append(f"Target degrading {deg_diff:+.2f} s/lap² faster — gap will widen")
+            notes.append(f"Target's tyres fading {deg_diff:.2f} s/lap faster each lap, so the gap shrinks faster")
         elif deg_diff <= -0.05:
             score -= 1
-            notes.append(f"Chaser degrading {-deg_diff:.2f} s/lap² faster — pace advantage will fade")
+            notes.append(f"Chaser's tyres fading {-deg_diff:.2f} s/lap faster each lap, so the advantage fades")
 
     # Sub-second gap — overtake window is open.
     if gap <= PROXIMITY_THRESHOLD_S:
-        notes.append("Within 1 second — slipstream + override range")
+        notes.append("Within 1 second: slipstream and override range")
         score += 1
 
     label = "high" if score >= 3 else "medium" if score >= 1 else "low"
     if sample_laps is not None:
         for below, cap in SAMPLE_CAPS:
             if sample_laps < below and _CONF_RANK[label] > _CONF_RANK[cap]:
-                notes.append(f"Only {sample_laps} clean laps on these tyres — rated {cap} at most")
+                notes.append(f"Only {sample_laps} clean laps on these tyres, so rated {cap} at most")
                 label = cap
                 break
     return label, notes
@@ -457,13 +459,13 @@ def compute_strike(
         result.confidence = "high" if pace_delta < -0.1 and deg_diff <= 0 else "low"
         if pace_delta <= 0.05 and deg_diff <= 0:
             result.notes.append(
-                f"Pace delta is {pace_delta:+.2f} s/lap and tire degradation isn't favourable. "
+                f"Pace delta is {pace_delta:+.2f} s/lap and tyre wear isn't in the chaser's favour. "
                 "Catching requires the target to slow (traffic, pit, mistake) or the chaser to find time."
             )
         else:
             result.notes.append(
-                f"Pace delta {pace_delta:+.2f} s/lap, deg gap {deg_diff:+.3f} s/lap² — "
-                "not enough cumulative time to close the gap within the projection window."
+                f"Pace delta {pace_delta:+.2f} s/lap, tyre wear difference {deg_diff:+.3f} s/lap per lap: "
+                "not enough to close the gap within the projection window."
             )
         return result
 
@@ -479,7 +481,7 @@ def compute_strike(
     if laps_remaining is not None and laps_to_catch > laps_remaining:
         result.verdict = f"Won't catch before flag (needs {laps_to_catch}, only {laps_remaining} left)"
     elif laps_to_catch <= 1 and gap <= PROXIMITY_THRESHOLD_S:
-        result.verdict = "Within 1 second — overtake imminent"
+        result.verdict = "Within 1 second, overtake imminent"
     elif laps_to_catch == 1:
         result.verdict = f"Catches {result.target} on the next lap"
     else:

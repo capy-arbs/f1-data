@@ -72,3 +72,24 @@ def test_endpoints(source):
         status = client.post("/api/replay", json={"speed": 5, "paused": True}).json()
         assert status["speed"] == 5 and status["paused"] is True
         assert client.post("/api/replay", json={"lap": 999}).status_code == 400
+
+
+def test_strike_endpoint(source):
+    source.seek(source._due[-1])
+    order = [int(n) for n in source.state.classification_df()["driver_number"]]
+    with TestClient(create_app(source, tick_s=0.05)) as client:
+        body = client.get(f"/api/strike?chaser={order[5]}&target={order[1]}").json()
+        assert body["chaser"]["num"] == order[5] and body["target"]["num"] == order[1]
+        assert {"gap_s", "pace_delta", "eta", "verdict", "confidence", "notes"} <= body.keys()
+        assert client.get("/api/strike?chaser=x").status_code == 400
+
+
+def test_served_under_live_prefix_too(source):
+    # The public route forwards /live/... unchanged (Cloudflare path rule).
+    with TestClient(create_app(source, tick_s=0.05)) as client:
+        assert client.get("/live", follow_redirects=False).headers["location"] == "/live/"
+        assert client.get("/live/api/source").json()["mode"] == "replay"
+        assert client.get("/api/source").status_code == 200
+        index = client.get("/live/")
+        if index.status_code == 200:            # dist present (always in the repo)
+            assert 'src="./assets/' in index.text

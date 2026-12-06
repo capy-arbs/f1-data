@@ -17,7 +17,7 @@ import pandas as pd
 
 from data.feed_state import FeedState
 from live.recording import load_records
-from live.view_model import BattleCache, build_view
+from live.view_model import ViewCache, build_view
 
 
 def main() -> None:
@@ -27,7 +27,7 @@ def main() -> None:
     args = ap.parse_args()
 
     records = load_records(args.recording)
-    state, cache = FeedState(), BattleCache()
+    state, cache = FeedState(), ViewCache()
     step = pd.Timedelta(seconds=args.every)
     next_tick = None
     ticks: list[tuple[int, float, float]] = []  # (lap, apply_ms, build_ms)

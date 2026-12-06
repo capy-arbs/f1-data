@@ -139,22 +139,46 @@ def _weather(w: dict) -> dict | None:
     }
 
 
-class BattleCache:
-    """Per-pair strike predictions, recomputed only when one of the pair
-    completes a lap (or the pair is new). A full recompute of ~21 pairs costs
-    ~150 ms on x86 and several times that on the Pi; a lap completion touches
-    at most two pairs. Between recomputes the card's gap still moves, read
-    live from the tower."""
+class ViewCache:
+    """What build_view can reuse between ticks.
+
+    Per-pair strike predictions are recomputed only when one of the pair
+    completes a lap (or the pair is new): a full recompute of ~21 pairs costs
+    ~150 ms on x86 and several times that on the Pi, and a lap completion
+    touches at most two pairs. Between recomputes the card's gap still moves,
+    read live from the tower. Stint history is rebuilt only when the stints
+    frame changes."""
 
     def __init__(self) -> None:
         self.results: dict[tuple[int, int], tuple[tuple, tuple]] = {}
+        self.stint_history: tuple | None = None   # (stints_df frame, history)
+
+
+def _stint_history(state: FeedState, cache: ViewCache) -> dict[int, list[dict]]:
+    """Per driver, every stint so far: compound, first and last lap, and the
+    tyre's age when fitted (0 for a new set). The current stint ends at the
+    driver's latest lap. Reuses the previous result while stints_df is the
+    same (cached) frame."""
+    frame = state.stints_df()
+    if cache.stint_history is not None and cache.stint_history[0] is frame:
+        return cache.stint_history[1]
+    out: dict[int, list[dict]] = {}
+    for r in frame.sort_values(["driver_number", "stint_number"]).itertuples():
+        out.setdefault(int(r.driver_number), []).append({
+            "compound": r.compound,
+            "from": _int(r.lap_start),
+            "to": _int(r.lap_end),
+            "age_start": _int(r.tyre_age_at_start),
+        })
+    cache.stint_history = (frame, out)
+    return out
 
 
 def build_view_from_entries(entries: dict[str, list[tuple[str, dict]]], session_start=None) -> dict:
     return build_view(FeedState.from_entries(entries, session_start))
 
 
-def build_view(state: FeedState, cache: BattleCache | None = None) -> dict:
+def build_view(state: FeedState, cache: ViewCache | None = None) -> dict:
     """Build the full view model from folded feed state."""
     m = state.merged
     info = m.get("SessionInfo", {})
@@ -169,6 +193,8 @@ def build_view(state: FeedState, cache: BattleCache | None = None) -> dict:
     app_lines = state.app_lines
     stats = state.other_lines.get("TimingStats", {})
     driver_info = {str(r.driver_number): r for r in drivers_df.itertuples()}
+    cache = cache or ViewCache()
+    stint_history = _stint_history(state, cache)
 
     tower = []
     for row in order_df.itertuples():
@@ -213,11 +239,11 @@ def build_view(state: FeedState, cache: BattleCache | None = None) -> dict:
                 "age": _int(cur.get("TotalLaps")),
                 "new": str(cur.get("New")).lower() == "true" if cur else None,
             },
+            "stints": stint_history.get(int(num), []),
         })
 
     running = [t for t in tower if t["state"] != "retired"]
     pairs = [(behind["num"], ahead["num"]) for ahead, behind in zip(running, running[1:])]
-    cache = cache or BattleCache()
     laps_of = {t["num"]: t["laps"] for t in running}
     gaps = {(behind["num"], ahead["num"]): behind["interval_s"] for ahead, behind in zip(running, running[1:])}
     frames = None
@@ -272,3 +298,58 @@ def build_view(state: FeedState, cache: BattleCache | None = None) -> dict:
         "weather": _weather(m.get("WeatherData", {})),
     }
     return _clean(view)
+
+
+# -- any-pair Time-to-Strike ------------------------------------------------------
+
+def chain_gap(state: FeedState, chaser: int, target: int) -> float | None:
+    """Gap from ``target`` back to ``chaser`` as the sum of the intervals of
+    every running car between them (negative when the chaser is ahead).
+
+    Intervals stay numeric when gap-to-leader doesn't (a lapped car between
+    them, the leader's "LAP N"), so this covers pairs that differencing gaps
+    to the leader can't. None if either car isn't running or a link is
+    missing."""
+    order = [int(r.driver_number) for r in state.classification_df().itertuples()
+             if not (state.lines.get(str(int(r.driver_number)), {}).get("Retired")
+                     or state.lines.get(str(int(r.driver_number)), {}).get("Stopped"))]
+    if chaser not in order or target not in order or chaser == target:
+        return None
+    i, j = order.index(target), order.index(chaser)
+    lo, hi, sign = (i, j, 1.0) if i < j else (j, i, -1.0)
+    total = 0.0
+    for num in order[lo + 1: hi + 1]:
+        iv = flc._parse_gap((state.lines.get(str(num), {}).get("IntervalToPositionAhead") or {}).get("Value"))
+        if iv is None or iv != iv:   # None or NaN
+            return None
+        total += iv
+    return sign * total
+
+
+def strike_detail(state: FeedState, chaser: int, target: int) -> dict:
+    """Full Time-to-Strike for any two drivers: the prediction plus the
+    inputs behind it (pace, degradation, tyres) and the confidence notes."""
+    _, total_laps = state.lap_count()
+    r = compute_strike(chaser, target, state.latest_intervals_df(), state.laps_df(), state.stints_df(),
+                       state.drivers_df(), total_laps=total_laps, gap_seconds=chain_gap(state, chaser, target))
+    head, detail = eta_summary(r)
+    f = r.factors
+
+    def side(num: int, name: str, pace, prefix: str) -> dict:
+        return {"num": num, "tla": name, "pace": pace, "deg": f.get(f"{prefix}_deg_slope"),
+                "compound": f.get(f"{prefix}_compound"), "tyre_age": f.get(f"{prefix}_tyre_age")}
+
+    return _clean({
+        "chaser": side(chaser, r.chaser, r.chaser_pace, "chaser"),
+        "target": side(target, r.target, r.target_pace, "target"),
+        "gap_s": r.gap_seconds,
+        "pace_delta": r.pace_delta,
+        "laps_to_catch": r.laps_to_catch,
+        "on_lap": r.on_lap,
+        "laps_remaining": r.laps_remaining,
+        "eta": head,
+        "eta_detail": detail,
+        "verdict": r.verdict,
+        "confidence": r.confidence,
+        "notes": r.notes,
+    })
