@@ -64,7 +64,7 @@
     setPair([chaser, target]);
     await tick();
     const el = document.getElementById('strike');
-    el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+    el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     el?.focus({ preventScroll: true });
   }
 
@@ -238,11 +238,13 @@
   {/if}
 
   <main class="layout">
-    <div id="timing" tabindex="-1"><Tower rows={view.tower} highlight={favourites} {moved} /></div>
+    <div class="main-col">
+      <div id="timing" tabindex="-1"><Tower rows={view.tower} highlight={favourites} {moved} /></div>
+      {#if !fixtureMode}<StrikeDetail rows={view.tower} pair={strikePair} onpair={setPair} endpoint="{api}/strike" />{/if}
+    </div>
     <aside class="side">
       <Battles battles={view.battles} rows={view.tower} {favourites} onfavourites={setFavourites}
         ondetails={fixtureMode ? undefined : showDetails} ended={sessionEnded} />
-      {#if !fixtureMode}<StrikeDetail rows={view.tower} pair={strikePair} onpair={setPair} endpoint="{api}/strike" />{/if}
       <RaceControl messages={view.race_control} />
     </aside>
   </main>
@@ -272,7 +274,7 @@
     display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
     gap: var(--space-6); padding: var(--space-6); max-width: 100rem; margin: 0 auto;
   }
-  .side { display: grid; gap: var(--space-6); align-content: start; }
+  .main-col, .side { display: grid; gap: var(--space-6); align-content: start; min-width: 0; }
   #timing:focus { outline: none; }
 
   @media (max-width: 64rem) {

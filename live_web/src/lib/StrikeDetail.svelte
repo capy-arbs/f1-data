@@ -97,11 +97,20 @@
   {:else if failed && !detail}
     <p class="muted" role="status">Couldn't load the prediction. Retrying…</p>
   {:else if detail}
-    <div class="result" aria-live="polite" aria-atomic="true">
-      {#if detail.laps_to_catch != null}
-        <p class="eta"><strong>{detail.eta}</strong> <span class="muted">{detail.eta_detail}</span></p>
+    <div class="body">
+    <div class="summary">
+      <div class="result" aria-live="polite" aria-atomic="true">
+        {#if detail.laps_to_catch != null}
+          <p class="eta"><strong>{detail.eta}</strong> <span class="muted">{detail.eta_detail}</span></p>
+        {/if}
+        <p class="verdict">{detail.verdict}</p>
+      </div>
+      <p class="conf conf-{detail.confidence}">
+        <span class="dot" aria-hidden="true"></span>{detail.confidence === 'unknown' ? 'No prediction' : `${detail.confidence} confidence`}
+      </p>
+      {#if detail.notes.length}
+        <ul class="notes">{#each detail.notes as n, i (i)}<li>{n}</li>{/each}</ul>
       {/if}
-      <p class="verdict">{detail.verdict}</p>
     </div>
     <table>
       <caption class="visually-hidden">Inputs behind the prediction</caption>
@@ -115,19 +124,23 @@
         <tr><th scope="row">Tyres</th><td>{tyre(detail.chaser)}</td><td>{tyre(detail.target)}</td></tr>
       </tbody>
     </table>
-    <p class="conf conf-{detail.confidence}">
-      <span class="dot" aria-hidden="true"></span>{detail.confidence === 'unknown' ? 'No prediction' : `${detail.confidence} confidence`}
-    </p>
-    {#if detail.notes.length}
-      <ul class="notes">{#each detail.notes as n, i (i)}<li>{n}</li>{/each}</ul>
-    {/if}
+    </div>
   {:else}
     <p class="muted">Pick any two drivers, or use Details on a battle.</p>
   {/if}
 </section>
 
 <style>
-  section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-3) var(--space-4); }
+  section {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-3) var(--space-4);
+    container-type: inline-size; scroll-margin-top: var(--space-4);
+  }
+  .summary { display: grid; gap: var(--space-2); align-content: start; }
+  /* Under the tower there is room for the prediction and its inputs side by side. */
+  @container (min-width: 40rem) {
+    .body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+    .body table { margin: 0; }
+  }
   section:focus { outline: none; }
   .pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
   select, .swap {

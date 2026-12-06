@@ -48,6 +48,9 @@ Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHAB
   jump on the Pi instead of up to seven, and opening a session shows a loading message
   instead of nothing.
 - The Live Session page now shows Box-Box Live, served at `/live/`.
+- Box-Box Live's Time to Strike panel sits under the timing tower instead of below the battle
+  cards, with the prediction and its inputs side by side on wide screens. "Details" on a
+  battle brings the whole panel into view.
 - The "results missing for recent races" warning moved from the Live page to Standings.
 
 ### Fixed
