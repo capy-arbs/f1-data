@@ -5,6 +5,7 @@
   import RaceControl from './lib/RaceControl.svelte';
   import ReplayBar from './lib/ReplayBar.svelte';
   import Idle from './lib/Idle.svelte';
+  import Strategy from './lib/Strategy.svelte';
   import { announcements } from './lib/announce';
   import { connectStream, type Connection } from './lib/stream.svelte';
   import type { View } from './lib/types';
@@ -137,6 +138,7 @@
       <RaceControl messages={view.race_control} />
     </aside>
   </main>
+  <Strategy rows={view.tower} totalLaps={view.session.lap.total} currentLap={sessionEnded ? null : view.session.lap.current} highlight={favourites} />
 {:else if error}
   <p class="error" role="alert">Could not load data: {error}</p>
 {:else}

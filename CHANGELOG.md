@@ -7,6 +7,12 @@ refreshes from the Monday/Wednesday bot are not listed.
 Sections follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): Added, Changed,
 Fixed, Removed.
 
+## Unreleased
+
+### Added
+- Box-Box Live tyre strategy chart: every driver's stints by lap, coloured by compound, with
+  used sets striped and the current lap marked. Your chosen drivers are underlined.
+
 ## 2026-12-06
 
 Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHABI.md`.

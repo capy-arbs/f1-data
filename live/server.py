@@ -33,7 +33,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from live.sources import LiveSource, ReplaySource
-from live.view_model import BattleCache, build_view
+from live.view_model import ViewCache, build_view
 
 DIST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "live_web", "dist")
 HEARTBEAT_S = 15.0
@@ -52,7 +52,7 @@ class Hub:
     def __init__(self, source: Source, tick_s: float):
         self.source = source
         self.tick_s = tick_s
-        self.cache = BattleCache()
+        self.cache = ViewCache()
         self.view_json: str | None = None
         self.seq = 0
         self.build_ms = 0.0

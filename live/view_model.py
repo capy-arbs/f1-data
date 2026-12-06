@@ -139,22 +139,46 @@ def _weather(w: dict) -> dict | None:
     }
 
 
-class BattleCache:
-    """Per-pair strike predictions, recomputed only when one of the pair
-    completes a lap (or the pair is new). A full recompute of ~21 pairs costs
-    ~150 ms on x86 and several times that on the Pi; a lap completion touches
-    at most two pairs. Between recomputes the card's gap still moves, read
-    live from the tower."""
+class ViewCache:
+    """What build_view can reuse between ticks.
+
+    Per-pair strike predictions are recomputed only when one of the pair
+    completes a lap (or the pair is new): a full recompute of ~21 pairs costs
+    ~150 ms on x86 and several times that on the Pi, and a lap completion
+    touches at most two pairs. Between recomputes the card's gap still moves,
+    read live from the tower. Stint history is rebuilt only when the stints
+    frame changes."""
 
     def __init__(self) -> None:
         self.results: dict[tuple[int, int], tuple[tuple, tuple]] = {}
+        self.stint_history: tuple | None = None   # (stints_df frame, history)
+
+
+def _stint_history(state: FeedState, cache: ViewCache) -> dict[int, list[dict]]:
+    """Per driver, every stint so far: compound, first and last lap, and the
+    tyre's age when fitted (0 for a new set). The current stint ends at the
+    driver's latest lap. Reuses the previous result while stints_df is the
+    same (cached) frame."""
+    frame = state.stints_df()
+    if cache.stint_history is not None and cache.stint_history[0] is frame:
+        return cache.stint_history[1]
+    out: dict[int, list[dict]] = {}
+    for r in frame.sort_values(["driver_number", "stint_number"]).itertuples():
+        out.setdefault(int(r.driver_number), []).append({
+            "compound": r.compound,
+            "from": _int(r.lap_start),
+            "to": _int(r.lap_end),
+            "age_start": _int(r.tyre_age_at_start),
+        })
+    cache.stint_history = (frame, out)
+    return out
 
 
 def build_view_from_entries(entries: dict[str, list[tuple[str, dict]]], session_start=None) -> dict:
     return build_view(FeedState.from_entries(entries, session_start))
 
 
-def build_view(state: FeedState, cache: BattleCache | None = None) -> dict:
+def build_view(state: FeedState, cache: ViewCache | None = None) -> dict:
     """Build the full view model from folded feed state."""
     m = state.merged
     info = m.get("SessionInfo", {})
@@ -169,6 +193,8 @@ def build_view(state: FeedState, cache: BattleCache | None = None) -> dict:
     app_lines = state.app_lines
     stats = state.other_lines.get("TimingStats", {})
     driver_info = {str(r.driver_number): r for r in drivers_df.itertuples()}
+    cache = cache or ViewCache()
+    stint_history = _stint_history(state, cache)
 
     tower = []
     for row in order_df.itertuples():
@@ -213,11 +239,11 @@ def build_view(state: FeedState, cache: BattleCache | None = None) -> dict:
                 "age": _int(cur.get("TotalLaps")),
                 "new": str(cur.get("New")).lower() == "true" if cur else None,
             },
+            "stints": stint_history.get(int(num), []),
         })
 
     running = [t for t in tower if t["state"] != "retired"]
     pairs = [(behind["num"], ahead["num"]) for ahead, behind in zip(running, running[1:])]
-    cache = cache or BattleCache()
     laps_of = {t["num"]: t["laps"] for t in running}
     gaps = {(behind["num"], ahead["num"]): behind["interval_s"] for ahead, behind in zip(running, running[1:])}
     frames = None

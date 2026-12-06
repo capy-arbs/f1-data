@@ -23,7 +23,7 @@ import pandas as pd
 
 from data.feed_state import FeedState
 from live.recording import load_records
-from live.view_model import BattleCache, build_view
+from live.view_model import ViewCache, build_view
 
 CATCH_S = 1.0
 
@@ -40,7 +40,7 @@ class Snap:
 
 
 def _snapshots(path: str) -> list[Snap]:
-    state, cache = FeedState(), BattleCache()
+    state, cache = FeedState(), ViewCache()
     snaps: list[Snap] = []
     last_lap = None
     for r in load_records(path):

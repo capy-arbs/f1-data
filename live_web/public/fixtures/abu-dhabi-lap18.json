@@ -68,7 +68,15 @@
     "compound": "SOFT",
     "age": 20,
     "new": false
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 17,
+     "age_start": 3
+    }
+   ]
   },
   {
    "pos": 2,
@@ -117,7 +125,15 @@
     "compound": "SOFT",
     "age": 19,
     "new": false
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 17,
+     "age_start": 2
+    }
+   ]
   },
   {
    "pos": 3,
@@ -166,7 +182,15 @@
     "compound": "SOFT",
     "age": 20,
     "new": false
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 17,
+     "age_start": 3
+    }
+   ]
   },
   {
    "pos": 4,
@@ -215,7 +239,15 @@
     "compound": "SOFT",
     "age": 17,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 17,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 5,
@@ -264,7 +296,21 @@
     "compound": "MEDIUM",
     "age": 3,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 14,
+     "age_start": 3
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 15,
+     "to": 17,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 6,
@@ -313,7 +359,21 @@
     "compound": "MEDIUM",
     "age": 2,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 15,
+     "age_start": 3
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 16,
+     "to": 17,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 7,
@@ -362,7 +422,21 @@
     "compound": "MEDIUM",
     "age": 2,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 15,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 16,
+     "to": 17,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 8,
@@ -411,7 +485,15 @@
     "compound": "SOFT",
     "age": 17,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 17,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 9,
@@ -460,7 +542,21 @@
     "compound": "MEDIUM",
     "age": 1,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 16,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 17,
+     "to": 17,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 10,
@@ -509,7 +605,15 @@
     "compound": "SOFT",
     "age": 17,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 17,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 11,
@@ -558,7 +662,21 @@
     "compound": "SOFT",
     "age": 0,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 17,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 18,
+     "to": 18,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 12,
@@ -607,7 +725,15 @@
     "compound": "SOFT",
     "age": 17,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 17,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 13,
@@ -656,7 +782,15 @@
     "compound": "SOFT",
     "age": 17,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 17,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 14,
@@ -705,7 +839,15 @@
     "compound": "SOFT",
     "age": 16,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 17,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 15,
@@ -754,7 +896,21 @@
     "compound": "MEDIUM",
     "age": 0,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 16,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 17,
+     "to": 17,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 16,
@@ -803,7 +959,21 @@
     "compound": "MEDIUM",
     "age": 1,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 15,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 16,
+     "to": 16,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 17,
@@ -852,7 +1022,21 @@
     "compound": "HARD",
     "age": 2,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "MEDIUM",
+     "from": 1,
+     "to": 14,
+     "age_start": 0
+    },
+    {
+     "compound": "HARD",
+     "from": 15,
+     "to": 16,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 18,
@@ -901,7 +1085,15 @@
     "compound": "MEDIUM",
     "age": 16,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "MEDIUM",
+     "from": 1,
+     "to": 16,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 19,
@@ -950,7 +1142,21 @@
     "compound": "SOFT",
     "age": 1,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "MEDIUM",
+     "from": 1,
+     "to": 15,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 16,
+     "to": 16,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 20,
@@ -999,7 +1205,21 @@
     "compound": "MEDIUM",
     "age": 1,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 15,
+     "age_start": 0
+    },
+    {
+     "compound": "MEDIUM",
+     "from": 16,
+     "to": 16,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 21,
@@ -1048,7 +1268,21 @@
     "compound": "SOFT",
     "age": 0,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "MEDIUM",
+     "from": 1,
+     "to": 16,
+     "age_start": 0
+    },
+    {
+     "compound": "SOFT",
+     "from": 17,
+     "to": 17,
+     "age_start": 0
+    }
+   ]
   },
   {
    "pos": 22,
@@ -1097,7 +1331,15 @@
     "compound": "SOFT",
     "age": 0,
     "new": true
-   }
+   },
+   "stints": [
+    {
+     "compound": "SOFT",
+     "from": 1,
+     "to": 1,
+     "age_start": 0
+    }
+   ]
   }
  ],
  "battles": [

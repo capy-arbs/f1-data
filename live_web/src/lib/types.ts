@@ -14,7 +14,10 @@ export interface TowerRow {
   best_lap: { t: number | null; lap: number | null; fastest: boolean };
   sectors: Sector[];
   tyre: { compound: string | null; age: number | null; new: boolean | null };
+  stints: Stint[];
 }
+
+export interface Stint { compound: string | null; from: number | null; to: number | null; age_start: number | null }
 
 export interface Battle {
   chaser: number; target: number; for_pos: number;
