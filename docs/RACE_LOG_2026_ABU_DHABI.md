@@ -254,6 +254,12 @@ cached until DriverList changes.
 - **Workaround for historical laps:** Jolpica `/{season}/{round}/laps/` and `/pitstops/` work
   (Qatar 2026: 1139 timing rows, 41 stops). Lap time + position per driver per lap; no tyre
   compound, sectors or track status.
+- **Still 401 at 18:09 UTC, 5h after the race** (app journal, `TimingData.jsonStream` for the
+  race). The same minute the journal shows `RateLimitExceededError: any API: 500 calls/h`
+  from FastF1: with the archive refusing, the Streamlit Live page falls back to a FastF1
+  load on its reruns and runs through the hourly budget. Box-Box Live doesn't use the archive
+  or FastF1 for timing (only `get_event_schedule`, every 6h), so this stays on the Streamlit
+  side.
 
 ### 9. Retired car's empty gap parses as the leader's 0.0
 
