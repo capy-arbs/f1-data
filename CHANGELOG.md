@@ -9,6 +9,8 @@ Fixed, Removed.
 
 ## Unreleased
 
+## 2026-12-06 (evening)
+
 ### Added
 - Past sessions: 2026 Belgian GP qualifying, rebuilt from F1's archive, so the qualifying view
   can be watched before any 2027 qualifying is recorded live.
