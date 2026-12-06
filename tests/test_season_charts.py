@@ -32,7 +32,10 @@ def test_team_names_and_axes():
     assert {t.legendgrouptitle.text for t in fig.data} == {"Mercedes", "RB"}
     assert list(fig.layout.xaxis.range) == [0.5, 3.5]
     assert list(fig.layout.yaxis.range) == [5.5, 0.5]                # P1 at the top, no empty rows
-    assert fig.layout.legend.yanchor == "top" and fig.layout.legend.y < 0
+    # Pinned to the figure's bottom with room reserved above it: placed as a
+    # fraction of the plot, it moved with the plot's height and hit the axis title.
+    assert (fig.layout.legend.yref, fig.layout.legend.yanchor, fig.layout.legend.y) == ("container", "bottom", 0)
+    assert fig.layout.margin.b >= 250
 
 
 def _lab(hex_colour: str) -> tuple[float, float, float]:

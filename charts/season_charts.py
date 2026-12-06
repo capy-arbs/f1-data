@@ -59,16 +59,19 @@ def _teammate_style(idx: int) -> tuple[str, str]:
 
 
 def _layout(fig: go.Figure, df: pd.DataFrame, y_title: str) -> None:
-    """Shared layout: legend below the axis title (it used to overlap the
-    round numbers), axes fitted to the rounds run."""
+    """Shared layout: axes fitted to the rounds run, and the legend pinned to
+    the bottom of the figure. Placed as a fraction of the plot it moved with
+    the plot's height and sat on the axis title; the bottom margin reserves its
+    ~195px at desktop widths plus a ~28px gap (Plotly grows the margin itself
+    when the legend wraps taller on a phone)."""
     fig.update_xaxes(dtick=1, range=[0.5, df["round"].max() + 0.5])
     fig.update_layout(
         template=PLOTLY_TEMPLATE,
         xaxis_title="Round",
         yaxis_title=y_title,
-        height=620,
-        margin=dict(t=24, b=40),
-        legend=dict(orientation="h", yanchor="top", y=-0.14, xanchor="left", x=0,
+        height=760,
+        margin=dict(t=24, b=275),
+        legend=dict(orientation="h", yref="container", yanchor="bottom", y=0, xanchor="left", x=0,
                     groupclick="togglegroup", tracegroupgap=12),
         hovermode="closest",
         hoverlabel=dict(font_size=12, align="left"),
