@@ -44,6 +44,7 @@ _SESSION_INFO_CACHE: dict[str, tuple[str | None, pd.Timestamp | None]] = {}
 _STREAM_CACHE: dict[str, tuple[float, list]] = {}
 _STREAM_CACHE_TTL = 5  # seconds — deduplicates within a single page render
 _TS_SPLIT = re.compile(r"[:.]+")
+_LEADER_LAP = re.compile(r"LAP\s*\d+")
 
 
 def feed_status() -> dict:
@@ -248,6 +249,11 @@ def _parse_gap(value) -> float | None:
     if not s:
         return None
     upper = s.upper()
+    # The leader's GapToLeader (and IntervalToPositionAhead) is its current lap,
+    # "LAP 12". Every lapped-car spelling carries a count before the L/LAP
+    # ("1L", "1 L", "+1 LAP", "+2 LAPS"), so a leading "LAP" means P1.
+    if _LEADER_LAP.fullmatch(upper):
+        return 0.0
     if "LAP" in upper or upper.endswith("L"):
         return float("nan")
     s = s.lstrip("+")
@@ -506,6 +512,10 @@ def intervals_from_entries(timing, session_start) -> pd.DataFrame:
 
             if gap is None and _safe_int(st.get("Position")) == 1:
                 gap = 0.0
+            # A retired car keeps its last numeric gap until the feed relabels
+            # it laps down; that stale value must not be compared to anyone.
+            if st.get("Retired") or st.get("Stopped"):
+                gap = iv = float("nan")
 
             if gap is not None or iv is not None:
                 rows.append({

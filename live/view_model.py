@@ -219,6 +219,7 @@ def build_view(state: FeedState, cache: BattleCache | None = None) -> dict:
     pairs = [(behind["num"], ahead["num"]) for ahead, behind in zip(running, running[1:])]
     cache = cache or BattleCache()
     laps_of = {t["num"]: t["laps"] for t in running}
+    gaps = {(behind["num"], ahead["num"]): behind["interval_s"] for ahead, behind in zip(running, running[1:])}
     frames = None
     fresh: dict[tuple[int, int], tuple[tuple, tuple]] = {}
     for pair in pairs:
@@ -229,7 +230,8 @@ def build_view(state: FeedState, cache: BattleCache | None = None) -> dict:
             continue
         if frames is None:
             frames = (state.latest_intervals_df(), state.laps_df(), state.stints_df())
-        r = compute_strike(pair[0], pair[1], *frames, drivers_df, total_laps=total_laps)
+        r = compute_strike(pair[0], pair[1], *frames, drivers_df, total_laps=total_laps,
+                           gap_seconds=gaps.get(pair))
         fresh[pair] = (sig, (r, *eta_summary(r)))
     cache.results = fresh
 

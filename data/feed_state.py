@@ -141,6 +141,8 @@ class FeedState:
         iv = flc._parse_gap((line.get("IntervalToPositionAhead") or {}).get("Value"))
         if gap is None and flc._safe_int(line.get("Position")) == 1:
             gap = 0.0
+        if line.get("Retired") or line.get("Stopped"):
+            gap = iv = float("nan")
         if gap is None and iv is None:
             return
         self._intervals.setdefault(num, _Latest(pd.NaT, {})).offer(date, {

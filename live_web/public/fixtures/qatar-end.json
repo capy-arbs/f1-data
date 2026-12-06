@@ -1107,13 +1107,13 @@
    "for_pos": 1,
    "gap_s": 31.476,
    "catching": false,
-   "pace_delta": -1.6831999999999994,
+   "pace_delta": null,
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "RUS can't close on current pace",
-   "verdict": "RUS can't close on current pace",
-   "confidence": "high"
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
+   "confidence": "unknown"
   },
   {
    "chaser": 81,
@@ -1121,13 +1121,13 @@
    "for_pos": 2,
    "gap_s": 1.541,
    "catching": true,
-   "pace_delta": 0.30159999999999343,
+   "pace_delta": null,
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "PIA can't close on current pace",
-   "verdict": "PIA can't close on current pace",
-   "confidence": "low"
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
+   "confidence": "unknown"
   },
   {
    "chaser": 3,
@@ -1135,13 +1135,13 @@
    "for_pos": 3,
    "gap_s": 1.237,
    "catching": true,
-   "pace_delta": 1.0446000000000026,
-   "laps_to_catch": 1,
-   "on_lap": 58,
-   "eta": "Not before flag",
-   "eta_detail": "needs 1 laps, only 0 left",
-   "verdict": "Won't catch before flag (needs 1, only 0 left)",
-   "confidence": "high"
+   "pace_delta": null,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
+   "confidence": "unknown"
   },
   {
    "chaser": 1,
@@ -1149,13 +1149,13 @@
    "for_pos": 4,
    "gap_s": 4.877,
    "catching": false,
-   "pace_delta": -0.38879999999998915,
+   "pace_delta": null,
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "NOR can't close on current pace",
-   "verdict": "NOR can't close on current pace",
-   "confidence": "high"
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
+   "confidence": "unknown"
   },
   {
    "chaser": 44,
@@ -1163,13 +1163,13 @@
    "for_pos": 5,
    "gap_s": 18.387,
    "catching": false,
-   "pace_delta": -0.6043999999999983,
+   "pace_delta": null,
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "HAM can't close on current pace",
-   "verdict": "HAM can't close on current pace",
-   "confidence": "high"
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
+   "confidence": "unknown"
   },
   {
    "chaser": 16,
@@ -1177,13 +1177,13 @@
    "for_pos": 6,
    "gap_s": 0.483,
    "catching": true,
-   "pace_delta": -0.07140000000001123,
+   "pace_delta": null,
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "LEC can't close on current pace",
-   "verdict": "LEC can't close on current pace",
-   "confidence": "low"
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
+   "confidence": "unknown"
   },
   {
    "chaser": 6,
@@ -1191,13 +1191,13 @@
    "for_pos": 7,
    "gap_s": 1.322,
    "catching": true,
-   "pace_delta": 0.7055999999999756,
-   "laps_to_catch": 2,
-   "on_lap": 59,
-   "eta": "Not before flag",
-   "eta_detail": "needs 2 laps, only 0 left",
-   "verdict": "Won't catch before flag (needs 2, only 0 left)",
-   "confidence": "high"
+   "pace_delta": null,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
+   "confidence": "unknown"
   },
   {
    "chaser": 30,
@@ -1209,8 +1209,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
    "confidence": "unknown"
   },
   {
@@ -1223,8 +1223,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
    "confidence": "unknown"
   },
   {
@@ -1237,8 +1237,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
    "confidence": "unknown"
   },
   {
@@ -1251,8 +1251,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
    "confidence": "unknown"
   },
   {
@@ -1265,8 +1265,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
    "confidence": "unknown"
   },
   {
@@ -1279,8 +1279,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
    "confidence": "unknown"
   },
   {
@@ -1293,8 +1293,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
    "confidence": "unknown"
   },
   {
@@ -1307,8 +1307,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
    "confidence": "unknown"
   },
   {
@@ -1321,8 +1321,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
    "confidence": "unknown"
   },
   {
@@ -1335,8 +1335,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
    "confidence": "unknown"
   },
   {
@@ -1349,8 +1349,8 @@
    "laps_to_catch": null,
    "on_lap": null,
    "eta": "\u2014",
-   "eta_detail": "No live gap data yet",
-   "verdict": "No live gap data yet",
+   "eta_detail": "Race distance complete",
+   "verdict": "Race distance complete",
    "confidence": "unknown"
   }
  ],

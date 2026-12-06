@@ -25,6 +25,17 @@ Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHAB
   feed record once. Median view build is 3 ms from lap 10 to the flag of a full race, where
   the Streamlit page's render grew from 10s to 90s. Parity with the existing shaping
   functions is pinned by tests.
+- Time-to-Strike now covers the race leader: the leader's "LAP N" gap was read as lapped,
+  so no prediction ever involved P1 (bug 1).
+- A retired car no longer shows as tied with the leader (bug 9).
+- Time-to-Strike stops predicting once the race distance is complete (bug 12).
+- Time-to-Strike pace comes from each driver's current tyre stint only, and needs 5 clean laps
+  before it projects degradation. Confidence is capped when only a few laps are available.
+  Against the Abu Dhabi and Qatar recordings, predicted catches came true 56% of the time
+  (was 52%), with an average error of 1.5 laps (was 2.0). Medium-confidence predictions now
+  come true 59% of the time (was 40%). (Bugs 2, 3, 7)
+- Live battles use the feed's interval to the car ahead, so lapped cars get predictions
+  (bug 10).
 
 ## 2026-11-29
 

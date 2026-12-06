@@ -23,8 +23,10 @@ import pandas as pd
 import pytest
 
 from queries.strike import (
+    MIN_DEG_LAPS,
     StrikeResult,
     _clean_laps,
+    _confidence_label,
     _gap_between,
     _laps_to_catch,
     _pace_and_deg,
@@ -164,19 +166,46 @@ class TestPaceAndDeg:
         assert pace == pytest.approx(80.25)
         assert slope == 0.0
 
-    def test_three_or_more_clean_laps_fits_a_line(self):
-        # Perfect linear ramp: lap 1=80, 2=80.5, 3=81. Slope must be 0.5.
-        df = _laps_frame(1, [80.0, 80.5, 81.0])
-        pace, slope = _pace_and_deg(df, driver_number=1, current_lap=3)
-        assert slope == pytest.approx(0.5, abs=1e-6)
-        assert pace == pytest.approx(81.0, abs=1e-6)
+    def test_short_samples_get_no_slope(self):
+        # Bug 2: a line through 3-4 noisy laps invented degradation trends.
+        df = _laps_frame(1, [80.0, 80.1, 80.2, 80.3][: MIN_DEG_LAPS - 1])
+        pace, slope = _pace_and_deg(df, driver_number=1, current_lap=4)
+        assert slope == 0.0
+        assert pace == pytest.approx(df["lap_duration"].mean())
+
+    def test_enough_clean_laps_fits_a_line(self):
+        # Ramp 80.0 .. 80.4 over laps 1-5: slope 0.1, pace at lap 5 is 80.4.
+        df = _laps_frame(1, [80.0, 80.1, 80.2, 80.3, 80.4])
+        pace, slope = _pace_and_deg(df, driver_number=1, current_lap=5)
+        assert slope == pytest.approx(0.1, abs=1e-6)
+        assert pace == pytest.approx(80.4, abs=1e-6)
 
     def test_fit_projects_future_lap_pace(self):
-        # Linear fit on (1, 80.0), (2, 80.5), (3, 81.0): slope=0.5, intercept=79.5
-        # At lap 5 the line projects to 79.5 + 0.5*5 = 82.0
-        df = _laps_frame(1, [80.0, 80.5, 81.0])
-        pace, _ = _pace_and_deg(df, driver_number=1, current_lap=5)
-        assert pace == pytest.approx(82.0, abs=1e-6)
+        df = _laps_frame(1, [80.0, 80.1, 80.2, 80.3, 80.4])
+        pace, _ = _pace_and_deg(df, driver_number=1, current_lap=7)
+        assert pace == pytest.approx(80.6, abs=1e-6)
+
+    def test_since_lap_drops_previous_stint(self):
+        # Bug 7: old-tyre laps (and the in-lap) must not leak into new-tyre pace.
+        df = _laps_frame(1, [82.0, 82.5, 95.0, 79.0, 79.2])
+        pace, _ = _pace_and_deg(df, driver_number=1, current_lap=5, since_lap=4)
+        assert pace == pytest.approx(79.1)
+
+
+class TestConfidenceSampleCap:
+    STRONG = dict(pace_delta=1.0, chaser_consistency=0.1, target_consistency=0.1,
+                  chaser_age=2, target_age=20, gap=0.8)
+
+    def test_strong_case_is_high_with_enough_laps(self):
+        assert _confidence_label(**self.STRONG, sample_laps=MIN_DEG_LAPS)[0] == "high"
+
+    def test_capped_to_medium_on_short_stint(self):
+        assert _confidence_label(**self.STRONG, sample_laps=MIN_DEG_LAPS - 1)[0] == "medium"
+
+    def test_capped_to_low_on_two_laps(self):
+        label, notes = _confidence_label(**self.STRONG, sample_laps=2)
+        assert label == "low"
+        assert any("2 clean laps" in n for n in notes)
 
 
 # -- _gap_between -----------------------------------------------------
@@ -263,6 +292,29 @@ def test_compute_strike_returns_cant_close_when_chaser_is_slower():
     assert isinstance(result, StrikeResult)
     assert result.laps_to_catch is None
     assert "can't close" in result.verdict.lower()
+
+
+def _two_car_inputs(gap_to_leader):
+    intervals = _intervals_frame([(1, 0.0, "2026-05-22T13:00:00"), (4, gap_to_leader, "2026-05-22T13:00:00")])
+    laps = pd.concat([_laps_frame(4, [80.0] * 6), _laps_frame(1, [81.0] * 6)], ignore_index=True)
+    stints = pd.DataFrame(columns=["driver_number", "stint_number", "lap_start", "tyre_age_at_start", "compound"])
+    drivers = pd.DataFrame(columns=["driver_number", "name_acronym"])
+    return dict(intervals_df=intervals, laps_df=laps, stints_df=stints, drivers_df=drivers)
+
+
+def test_compute_strike_uses_explicit_gap_when_leader_gap_is_nan():
+    # Bug 1/10: gap-to-leader isn't comparable (lapped car, or the leader's
+    # "LAP N"), but the feed's interval to the car ahead still is.
+    result = compute_strike(4, 1, **_two_car_inputs(float("nan")), gap_seconds=2.5)
+    assert result.gap_seconds == 2.5
+    assert result.laps_to_catch == 3
+
+
+def test_compute_strike_stops_after_race_distance():
+    # Bug 12: predictions kept running after the chequered flag.
+    result = compute_strike(4, 1, **_two_car_inputs(2.5), total_laps=6)
+    assert result.laps_to_catch is None
+    assert result.verdict == "Race distance complete"
 
 
 # -- ETA summary ------------------------------------------------------
