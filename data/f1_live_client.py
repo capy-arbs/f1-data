@@ -1,184 +1,29 @@
-"""Direct F1 live timing REST client.
+"""Parsers and shapers for F1 live-timing data.
 
-Polls F1's static timing endpoints (livetiming.formula1.com/static/...) for
-real-time data during active sessions.  Used as the primary data source when
-FastF1's ``session.load()`` can't return data — i.e. during live races.
-
-The static endpoints serve ``.jsonStream`` files: cumulative logs where each
-line is a relative timestamp plus a JSON delta-update.  We replay all updates
-to build the current state, then reshape into the DataFrame contracts that
-``data/live.py`` consumers expect so pages don't need changes.
+Turns the feed's ``(timestamp, delta)`` entries per topic into the DataFrames
+the live app and Time-to-Strike use. ``data/feed_state.py`` folds records
+incrementally with these helpers; the ``*_from_entries`` functions build the
+same frames from a whole recording at once and are the reference the
+FeedState parity tests check against. Fetching lives in ``live/sources.py``
+(the SignalR websocket); there is no polling client any more.
 """
 
 from __future__ import annotations
 
-import json
-import logging
 import re
-import time as _time
 
-import fastf1
 import pandas as pd
-import requests
 
-from data import f1_signalr
-
-logger = logging.getLogger(__name__)
-
-BASE_URL = "https://livetiming.formula1.com"
-_TIMEOUT = 10
-
-_SHORT_TO_FULL = {
-    "FP1": "Practice 1",
-    "FP2": "Practice 2",
-    "FP3": "Practice 3",
-    "SQ": "Sprint Qualifying",
-    "SS": "Sprint Shootout",
-    "S": "Sprint",
-    "Q": "Qualifying",
-    "R": "Race",
-}
-
-_LAST_STATUS: dict = {"code": None, "message": None}
-_SESSION_INFO_CACHE: dict[str, tuple[str | None, pd.Timestamp | None]] = {}
-_STREAM_CACHE: dict[str, tuple[float, list]] = {}
-_STREAM_CACHE_TTL = 5  # seconds — deduplicates within a single page render
 _TS_SPLIT = re.compile(r"[:.]+")
 _LEADER_LAP = re.compile(r"LAP\s*\d+")
-
-
-def feed_status() -> dict:
-    return dict(_LAST_STATUS)
-
-
-# -- Path + HTTP infrastructure -------------------------------------------
-
-def _get_session_info(session_key: str) -> tuple[str | None, pd.Timestamp | None]:
-    """Return ``(url_path, session_start_utc)`` for a session key.
-
-    Cached in module-level dict since session info doesn't change.
-    """
-    if session_key in _SESSION_INFO_CACHE:
-        return _SESSION_INFO_CACHE[session_key]
-
-    parts = str(session_key).split("|")
-    if len(parts) != 3:
-        _SESSION_INFO_CACHE[session_key] = (None, None)
-        return None, None
-    year, gp_name, ident = int(parts[0]), parts[1], parts[2]
-
-    # ident may be a full name ("Race") or short identifier ("R").
-    # Normalise to the full name for path construction.
-    sname = _SHORT_TO_FULL.get(ident, ident)
-
-    try:
-        sched = fastf1.get_event_schedule(year, include_testing=False)
-    except Exception:
-        return None, None  # don't cache transient failures
-
-    evt = sched[sched["EventName"] == gp_name]
-    if evt.empty:
-        _SESSION_INFO_CACHE[session_key] = (None, None)
-        return None, None
-    evt = evt.iloc[0]
-
-    event_date = pd.Timestamp(evt["EventDate"]).strftime("%Y-%m-%d")
-
-    session_date = None
-    session_start = None
-    for i in range(1, 6):
-        col = f"Session{i}"
-        dcol = f"Session{i}Date"
-        if col not in evt.index or pd.isna(evt[col]):
-            continue
-        # Schedule uses full names; normalise both sides to compare.
-        sched_full = _SHORT_TO_FULL.get(str(evt[col]), str(evt[col]))
-        if sched_full == sname:
-            raw_ts = pd.Timestamp(evt[dcol])
-            session_date = raw_ts.strftime("%Y-%m-%d")
-            if raw_ts.tzinfo is not None:
-                session_start = raw_ts.tz_convert("UTC").tz_localize(None)
-            else:
-                session_start = raw_ts
-            break
-
-    if session_date is None:
-        _SESSION_INFO_CACHE[session_key] = (None, None)
-        return None, None
-
-    path = f"/static/{year}/{event_date}_{gp_name}/{session_date}_{sname}/"
-    path = path.replace(" ", "_")
-    _SESSION_INFO_CACHE[session_key] = (path, session_start)
-    return path, session_start
-
-
-def _fetch_stream_raw(session_key: str, topic: str) -> list[tuple[str, dict]]:
-    """Fetch a ``.jsonStream`` file and parse into ``(timestamp, data)`` pairs."""
-    path, _ = _get_session_info(session_key)
-    if path is None:
-        _LAST_STATUS.update(code="error", message="Could not resolve session path")
-        return []
-
-    url = f"{BASE_URL}{path}{topic}"
-    try:
-        resp = requests.get(url, timeout=_TIMEOUT)
-        resp.raise_for_status()
-    except requests.RequestException as e:
-        _LAST_STATUS.update(code="error", message=f"F1 live timing: {e}")
-        return []
-
-    _LAST_STATUS.update(code=None, message=None)
-    entries: list[tuple[str, dict]] = []
-    for raw_line in resp.text.splitlines():
-        line = raw_line.strip()
-        if not line:
-            continue
-        brace = line.find("{")
-        bracket = line.find("[")
-        candidates = [x for x in (brace, bracket) if x >= 0]
-        if not candidates:
-            continue
-        split_at = min(candidates)
-        ts = line[:split_at]
-        try:
-            data = json.loads(line[split_at:])
-        except json.JSONDecodeError:
-            continue
-        entries.append((ts, data))
-    return entries
-
-
-def _fetch_stream(session_key: str, topic: str) -> list[tuple[str, dict]]:
-    """Entries for a topic — live SignalR recording first, static archive next.
-
-    During a live session the static ``.jsonStream`` files don't exist yet (F1
-    publishes them only after the session archives), so we prefer the live
-    websocket recording captured by ``data/f1_signalr.py`` when one is present.
-    Falls through to the cached static-archive HTTP fetch otherwise.
-    """
-    live = f1_signalr.topic_entries(session_key, topic)
-    if live is not None:
-        _LAST_STATUS.update(code=None, message=None)
-        return live
-
-    key = f"{session_key}|{topic}"
-    now = _time.monotonic()
-    cached = _STREAM_CACHE.get(key)
-    if cached is not None:
-        ts, data = cached
-        if now - ts < _STREAM_CACHE_TTL:
-            return data
-    result = _fetch_stream_raw(session_key, topic)
-    _STREAM_CACHE[key] = (now, result)
-    return result
 
 
 # -- State helpers --------------------------------------------------------
 
 def _deep_merge(base: dict, update) -> dict:
-    # Nested dicts are copied in, never aliased: stream entries are cached and
-    # shared across calls (f1_signalr's tail cache, _STREAM_CACHE), so storing
-    # a reference would let a later merge rewrite the cached delta itself.
+    # Nested dicts are copied in, never aliased: recorded records are shared
+    # by every replay of a recording (live/recording.py), so storing a
+    # reference would let a later merge rewrite the shared record itself.
     if not isinstance(update, dict):
         return base
     for key, value in update.items():
@@ -369,9 +214,6 @@ def _stint_boundaries(drv_stints: dict, cur_laps: dict[str, int]) -> dict[str, l
 
 # -- Public data functions (matching data/live.py contracts) ---------------
 
-def get_drivers(session_key) -> pd.DataFrame:
-    return drivers_from_entries(_fetch_stream(session_key, "DriverList.jsonStream"))
-
 
 def drivers_from_entries(entries) -> pd.DataFrame:
     empty = pd.DataFrame(columns=["driver_number", "name_acronym", "full_name",
@@ -401,21 +243,6 @@ def drivers_from_state(state: dict) -> pd.DataFrame:
             "team_colour": str(info.get("TeamColour", "888888")).lstrip("#"),
         })
     return pd.DataFrame(rows) if rows else empty
-
-
-def get_laps(session_key, driver_number: int | None = None) -> pd.DataFrame:
-    empty = pd.DataFrame(columns=_LAP_COLS)
-
-    timing = _fetch_stream(session_key, "TimingData.jsonStream")
-    if not timing:
-        return empty
-
-    _, session_start = _get_session_info(session_key)
-    timing_app = _fetch_stream(session_key, "TimingAppData.jsonStream")
-    df = laps_from_entries(timing, timing_app, session_start)
-    if driver_number is not None and not df.empty:
-        df = df[df["driver_number"] == driver_number].reset_index(drop=True)
-    return df
 
 
 _LAP_COLS = [
@@ -496,14 +323,6 @@ def laps_from_entries(timing, timing_app, session_start) -> pd.DataFrame:
     return pd.DataFrame(laps)[cols].reset_index(drop=True)
 
 
-def get_intervals(session_key) -> pd.DataFrame:
-    timing = _fetch_stream(session_key, "TimingData.jsonStream")
-    if not timing:
-        return intervals_from_entries(timing, None)
-    _, session_start = _get_session_info(session_key)
-    return intervals_from_entries(timing, session_start)
-
-
 def intervals_from_entries(timing, session_start) -> pd.DataFrame:
     empty = pd.DataFrame(columns=["driver_number", "gap_to_leader", "interval", "date"])
     if not timing:
@@ -540,14 +359,6 @@ def intervals_from_entries(timing, session_start) -> pd.DataFrame:
     return pd.DataFrame(rows) if rows else empty
 
 
-def get_position(session_key) -> pd.DataFrame:
-    timing = _fetch_stream(session_key, "TimingData.jsonStream")
-    if not timing:
-        return positions_from_entries(timing, None)
-    _, session_start = _get_session_info(session_key)
-    return positions_from_entries(timing, session_start)
-
-
 def positions_from_entries(timing, session_start) -> pd.DataFrame:
     empty = pd.DataFrame(columns=["driver_number", "position", "date"])
     if not timing:
@@ -570,15 +381,6 @@ def positions_from_entries(timing, session_start) -> pd.DataFrame:
     df = pd.DataFrame(rows)
     df["position"] = df["position"].astype("Int64")
     return df
-
-
-def get_classification(session_key) -> pd.DataFrame:
-    """Authoritative running order: still-running cars first (by live position),
-    retired cars pushed to the back (by laps completed). F1's feed flags a car
-    ``Retired``/``Stopped`` but keeps its last position, so we re-rank rather
-    than trust the frozen number.
-    """
-    return classification_from_entries(_fetch_stream(session_key, "TimingData.jsonStream"))
 
 
 def classification_from_entries(timing) -> pd.DataFrame:
@@ -623,15 +425,6 @@ def classification_from_lines(drv_state: dict[str, dict]) -> pd.DataFrame:
     return ordered[cols]
 
 
-def get_stints(session_key) -> pd.DataFrame:
-    cols = ["driver_number", "stint_number", "compound",
-            "lap_start", "lap_end", "tyre_age_at_start"]
-    timing_app = _fetch_stream(session_key, "TimingAppData.jsonStream")
-    if not timing_app:
-        return pd.DataFrame(columns=cols)
-    return stints_from_entries(timing_app, _fetch_stream(session_key, "TimingData.jsonStream"))
-
-
 def stints_from_entries(timing_app, timing) -> pd.DataFrame:
     cols = ["driver_number", "stint_number", "compound",
             "lap_start", "lap_end", "tyre_age_at_start"]
@@ -667,33 +460,6 @@ def stints_from_entries(timing_app, timing) -> pd.DataFrame:
     return pd.DataFrame(rows) if rows else empty
 
 
-def get_pits(session_key) -> pd.DataFrame:
-    stints_df = get_stints(session_key)
-    empty = pd.DataFrame(columns=["driver_number", "lap_number", "pit_duration", "date"])
-    if stints_df.empty:
-        return empty
-
-    rows: list[dict] = []
-    for drv, grp in stints_df.groupby("driver_number"):
-        grp = grp.sort_values("stint_number")
-        for i in range(1, len(grp)):
-            rows.append({
-                "driver_number": int(drv),
-                "lap_number": int(grp.iloc[i - 1]["lap_end"]),
-                "pit_duration": float("nan"),
-                "date": pd.NaT,
-            })
-    return pd.DataFrame(rows) if rows else empty
-
-
-def get_weather(session_key) -> pd.DataFrame:
-    entries = _fetch_stream(session_key, "WeatherData.jsonStream")
-    if not entries:
-        return weather_from_entries(entries, None)
-    _, session_start = _get_session_info(session_key)
-    return weather_from_entries(entries, session_start)
-
-
 def weather_from_entries(entries, session_start) -> pd.DataFrame:
     empty = pd.DataFrame(columns=["date", "air_temperature", "track_temperature",
                                    "humidity", "rainfall", "wind_speed", "wind_direction"])
@@ -723,27 +489,12 @@ def weather_from_entries(entries, session_start) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values("date").reset_index(drop=True)
 
 
-def get_lap_count(session_key) -> tuple[int | None, int | None]:
-    """``(current_lap, total_laps)`` from the feed's ``LapCount`` topic.
-
-    The snapshot carries both (``{"CurrentLap": 67, "TotalLaps": 70}``) and
-    each subsequent delta ticks ``CurrentLap`` only, so merging snapshot over
-    deltas gives the live lap against the scheduled distance. Either value is
-    None when the topic hasn't arrived — practice and qualifying never send it.
-    """
-    return lap_count_from_entries(_fetch_stream(session_key, "LapCount.jsonStream"))
-
-
 def lap_count_from_entries(entries) -> tuple[int | None, int | None]:
     if not entries:
         return None, None
 
     state = _build_state(entries)
     return _safe_int(state.get("CurrentLap")), _safe_int(state.get("TotalLaps"))
-
-
-def get_race_control(session_key) -> pd.DataFrame:
-    return race_control_from_entries(_fetch_stream(session_key, "RaceControlMessages.jsonStream"))
 
 
 def race_control_from_entries(entries) -> pd.DataFrame:

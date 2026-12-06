@@ -33,8 +33,7 @@ A "closest battles" leaderboard runs the same calculation across every adjacent 
 ## Features
 
 ### Live (during race weekends)
-- **Live Race** — Real-time standings, gaps, intervals, lap times, tire stints, weather, and race control. Auto-refresh toggle; falls back to the most recent completed session when no race is running. Default landing page.
-- **Time-to-Strike** widget (above) — embedded in Live Race.
+- **Live Session** (Box-Box Live) — a timing tower that updates in place as the feed arrives: gaps, intervals, sectors, tyres, pit stops, retirements. Battle cards for each fight for position with Time-to-Strike, Time-to-Strike for any two drivers, a tyre strategy chart, and race control. Records every session on its own; between sessions, any recorded session can be replayed with pause, speed and jump-to-lap. Default landing page, also at `/live/` full screen.
 
 ### This Season
 - **Standings** — Championship table with position progression and points-accumulation charts. Hover any driver line to see them and their teammate's value at that round.
@@ -82,16 +81,18 @@ and Historical Head-to-Head, each called with a different driver list and title.
 Two distinct data feeds live in `data/`:
 
 - **`data/fetcher.py` + `data/loader.py`** — pulls historical data from the Jolpica API into local SQLite. Loaded on first launch; refreshed by the GitHub Action.
-- **`data/live.py`** + **`data/f1_live_client.py`** + **`data/f1_signalr.py`** — the live-timing stack, three sources in order of freshness: a **SignalR websocket** (`f1_signalr.py`, a process-singleton background-thread recorder) for a session on track *right now*; F1's **static `.jsonStream` archive** for recently-completed sessions; and **FastF1** (`session.load()`) for older completed ones. `data/live.py` exposes cached fetchers (`@st.cache_data`, TTLs from 10 s for intervals to 600 s for the driver list); FastF1 keeps its own disk cache (`$FASTF1_CACHE`). (Evolution: OpenF1 → FastF1-only → static-archive → added the live SignalR feed once we found the static files aren't written *during* a live session.)
+- **`data/f1_signalr.py`** + **`data/f1_live_client.py`** + **`data/feed_state.py`** — the live-timing feed: the **SignalR websocket** client, the timing parsers, and the incremental state they fold into. They serve Box-Box Live (below), not Streamlit. (Evolution: OpenF1 → FastF1-only → static archive → SignalR in Streamlit → a separate push-based app, after the Streamlit page's refresh cost grew with race length.)
 
-The Time-to-Strike compute helpers live in `queries/strike.py` as a pure function returning a `StrikeResult` dataclass with verdict text, confidence label, and a `notes[]` list of factors. The Live Race page renders that dataclass; nothing in the math layer knows about Streamlit.
+**Box-Box Live** is its own app: `live/` (Starlette server; records sessions on the FastF1 schedule, replays recordings, pushes a view model over Server-Sent Events) and `live_web/` (Svelte frontend, built `dist` committed). It runs as a second service and the Live Session page frames it.
+
+The Time-to-Strike compute helpers live in `queries/strike.py` as a pure function returning a `StrikeResult` dataclass with verdict text, confidence label, and a `notes[]` list of factors; nothing in the math layer knows about the UI.
 
 Track outlines come from the [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) GeoJSON repo (MIT licensed) — fetched on demand and cached.
 
 ## Data sources
 
 - **[Jolpica API](https://api.jolpi.ca/ergast/f1)** — historical F1 data, 1950 to present. Ergast successor with the same response shape.
-- **F1 live timing** (`livetiming.formula1.com`) — the SignalR websocket (the genuinely-live feed the broadcast uses) for on-track sessions, plus the static `.jsonStream` archive for completed ones. **[FastF1](https://github.com/theOehrly/Fast-F1)** (community-maintained, free) provides the older-session fallback and the `SignalRClient` we subclass for the live feed.
+- **F1 live timing** (`livetiming.formula1.com`) — the SignalR websocket (the genuinely-live feed the broadcast uses). **[FastF1](https://github.com/theOehrly/Fast-F1)** (community-maintained, free) provides the event schedule and the `SignalRClient` we subclass for the feed.
 - **[bacinger/f1-circuits](https://github.com/bacinger/f1-circuits)** — MIT-licensed GeoJSON track outlines.
 
 All three projects are unaffiliated with Formula 1.
@@ -111,7 +112,7 @@ Self-hosted on a Raspberry Pi and served publicly over a Cloudflare Tunnel — m
 
 A GitHub Action (`.github/workflows/refresh-data.yml`) runs Mondays and Wednesdays at 06:13 UTC (deliberately off the hour — see CLAUDE.md), refreshes the current season's data, and pushes any DB changes back to `main` — which the Pi's update timer then pulls. The Mon run catches Sunday race results once they settle; the Wed run catches mid-week steward decisions and post-race penalty changes that retroactively shift positions.
 
-The Live Race page surfaces a "data may be stale" warning when a completed race is missing from the DB (`queries/standings.py::get_missing_completed_races()`), not on a day-count threshold.
+The Standings page surfaces a "data may be stale" warning when a completed race is missing from the DB (`queries/standings.py::get_missing_completed_races()`), not on a day-count threshold.
 
 ## Project structure
 
@@ -134,9 +135,9 @@ data/
   fetcher.py        Jolpica API calls with pagination
   loader.py         Fetch -> transform -> insert orchestration
   normalizer.py     Cross-era point system recalculation
-  live.py           Live-timing fetchers (cached per endpoint)
-  f1_live_client.py Delta-replay parsers shared by the SignalR + static feeds
-  f1_signalr.py     Live SignalR websocket recorder (background thread)
+  f1_live_client.py Live-timing parsers (gaps, laps, stints, classification)
+  f1_signalr.py     Live SignalR websocket client and recording format
+  feed_state.py     Incremental live state, one record at a time
   track_geojson.py  bacinger/f1-circuits track outline fetcher
 
 queries/
@@ -153,7 +154,6 @@ charts/
   season_charts.py     Position progression, points accumulation
   race_charts.py       Grid vs finish, gap-to-fastest, stacked pit stops
   comparison_charts.py H2H bars, cumulative wins, radar charts
-  live_charts.py       Stint Gantt, pace trace, gap evolution
   sprint_charts.py     Sprint points leaderboard, sprint-vs-race comparison
   what_if_charts.py    Standings comparison, position-change bars
 
@@ -162,6 +162,11 @@ views/
   head_to_head.py      Shared renderer for Head-to-Head + Historical Head-to-Head
 
 pages/              16 Streamlit pages
+
+live/               Box-Box Live server: sources, schedule, recordings, replays, view model
+live_web/           Box-Box Live frontend (Svelte); dist/ is the committed build
+tools/              Strike backtest, Pi replay benchmark, fixture extraction
+deploy/             systemd units and the Pi runbook
 ```
 
 ## License

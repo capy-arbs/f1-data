@@ -65,14 +65,12 @@ systemctl restart astrova-tunnel        # ~5s tunnel blip — do it when nobody'
 ```
 (A dedicated Pi with its own tunnel: `cloudflared tunnel create`, `cloudflared tunnel route dns`, and a standalone `config.yml` + service — same shape, no co-tenant.)
 
-## 6. Live acceptance test (PASSED 2026-07-19, Belgian GP race)
-During a live session, open the **Live Session** page and confirm the diagnostic reads:
-```
-Recorder — thread alive: True · ws connected: True · file: <growing> bytes
-```
-`ws connected: True` with a growing file is the whole point — it's what Cloud could never do. If it reads `ws connected: False`, the host is blocking egress (the Cloud failure mode).
-
-Passed on this Pi during the 2026-07-19 Belgian GP race: the recorder streamed the full race (~4.6MB, all 22 drivers) with Time-to-Strike running clean against the live data. One caveat found: a half-dead websocket (`ws connected: True` but file frozen) stalls the feed until the thread dies and revives (~9 min observed) — see project_notes.md → Known Issues (stall watchdog).
+## 6. Live check on a race weekend
+The Streamlit live page (and its in-process recorder) was retired on 2026-12-06; its
+2026-07-19 acceptance test is in `project_notes.md`. Box-Box Live checks itself: during a
+session, `curl -s localhost:8502/api/source` should show `"recording": true`,
+`"connected": true` and a `last_record_age_s` under ~15 (heartbeats). The 45s watchdog
+reconnects a half-dead socket; `reconnects` counts how often.
 
 ## 7. Box-Box Live service (tailnet only until a tunnel route is approved)
 The push-based live view (`live/`, `live_web/dist`). It records every scheduled session on its
@@ -92,8 +90,7 @@ curl -s localhost:8502/api/source     # {"mode": "live", "next_session": {...}, 
 Logs: `journalctl -u f1-live -f`. Between sessions the page shows the next session; it goes
 live on its own. A restart mid-session rebuilds state from that session's recording.
 
-Both apps record the feed during a session (two sockets) until the Streamlit Live page is
-retired. Recordings are never truncated, and the same directory is the in-app past-sessions
+Only this service records the feed. Recordings are never truncated, and the same directory is the in-app past-sessions
 list: any `*.txt` SignalR recording dropped in there (owned by `f1dash`) shows up under
 "Watch a past session". Each viewer gets their own replay (at most 4, closed after a minute
 unwatched, all paused while a session is live).
@@ -117,15 +114,8 @@ cloudflared tunnel ingress rule https://boxbox.playastrova.com/live/ --config /h
 systemctl restart astrova-tunnel        # ~5s blip for the game too: pick a quiet moment
 curl -s https://boxbox.playastrova.com/live/api/source
 ```
-Then switch the Live Session entry to the embed (unset, the old Streamlit page serves it):
-```bash
-systemctl edit f1-dashboard     # [Service]  Environment=BOXBOX_LIVE_URL=/live/
-systemctl restart f1-dashboard
-```
-The drop-in on the Pi is `/etc/systemd/system/f1-dashboard.service.d/live-embed.conf`; the
+The Live Session page frames `/live/` by default (`BOXBOX_LIVE_URL` overrides it). The
 pre-change tunnel config is backed up at `/root/cloudflared-config.yml.bak.2026-12-06`.
-Rolling back is the reverse: remove the drop-in, `systemctl daemon-reload`, restart
-f1-dashboard; the path rule can stay.
 
 ## Notes
 - No F1TV token needed — the free-token SignalR path (`lambda: ""` in `data/f1_signalr.py`) is unchanged.

@@ -8,6 +8,7 @@ from queries.standings import (
     get_available_seasons,
     get_constructor_standings,
     get_driver_standings,
+    get_missing_completed_races,
     get_position_progression,
     get_rounds_for_season,
 )
@@ -15,6 +16,17 @@ from queries.standings import (
 init_db()
 
 st.title("Standings")
+
+# Fires when the DB is missing a race whose date has passed, not on a long
+# calendar gap. Auto-refresh runs Mon/Wed; manual refresh is in Load Data.
+missing = get_missing_completed_races()
+if missing:
+    names = ", ".join(m["race_name"] for m in missing[:3])
+    extra = f" + {len(missing) - 3} more" if len(missing) > 3 else ""
+    st.warning(
+        f"Results are missing for recent race(s): **{names}**{extra}. "
+        "They refresh automatically on Mondays and Wednesdays, or now from Settings → Load Data."
+    )
 
 seasons = get_available_seasons()
 if not seasons:
