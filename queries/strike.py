@@ -365,6 +365,7 @@ def compute_strike(
     drivers_df: pd.DataFrame,
     total_laps: int | None = None,
     gap_seconds: float | None = None,
+    leader_laps: int | None = None,
 ) -> StrikeResult:
     """Predict laps until the chaser catches the target.
 
@@ -380,6 +381,10 @@ def compute_strike(
         directly (the feed's interval to the car ahead, for adjacent cars).
         It stays numeric when gap-to-leader doesn't (the leader's "LAP N",
         lapped cars), so it beats differencing gaps to the leader.
+    leader_laps : laps the leader has completed, from the lap counter. The
+        counter ticks a few seconds before the completed lap's timing rows
+        arrive; without it, a prediction made in that window counts from a
+        lap behind ("on lap 30" while lap 30 is already shown).
     """
     def _name(num: int) -> str:
         if drivers_df.empty:
@@ -404,7 +409,7 @@ def compute_strike(
         gap = float(gap_seconds)
     else:
         gap = _gap_between(intervals_df, chaser_number, target_number)
-    current_lap = int(laps_df["lap_number"].max()) if not laps_df.empty else 0
+    current_lap = max(int(laps_df["lap_number"].max()) if not laps_df.empty else 0, leader_laps or 0)
     # Each driver's clean current-stint laps, computed once and shared by the
     # pace fit, the consistency check and the sample-size cap.
     chaser_clean = _clean_laps(laps_df, chaser_number, since_lap=_stint_start(stints_df, chaser_number))

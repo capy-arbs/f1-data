@@ -310,6 +310,18 @@ def test_compute_strike_uses_explicit_gap_when_leader_gap_is_nan():
     assert result.laps_to_catch == 3
 
 
+def test_lap_counter_ahead_of_lap_rows_counts_from_the_counter():
+    # The lap counter ticks seconds before the completed lap's rows arrive.
+    # Rows say 6 laps done, the counter says the leader has done 7: the catch
+    # lap must count from 7, or "on lap N" names a lap already under way.
+    rows_only = compute_strike(4, 1, **_two_car_inputs(2.5))
+    ticked = compute_strike(4, 1, **_two_car_inputs(2.5), leader_laps=7)
+    assert ticked.laps_to_catch == rows_only.laps_to_catch == 3
+    assert (rows_only.on_lap, ticked.on_lap) == (9, 10)
+    # A counter behind the rows (stale snapshot) never moves the reference back.
+    assert compute_strike(4, 1, **_two_car_inputs(2.5), leader_laps=3).on_lap == 9
+
+
 def test_compute_strike_stops_after_race_distance():
     # Bug 12: predictions kept running after the chequered flag.
     result = compute_strike(4, 1, **_two_car_inputs(2.5), total_laps=6)

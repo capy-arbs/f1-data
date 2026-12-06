@@ -16,6 +16,10 @@ Fixed, Removed.
   a best-lap column, the qualifying segment in the header, and knocked-out cars marked "Out in
   Q1/Q2". Battles and Time to Strike now show only in races and sprints.
 
+### Fixed
+- Time to Strike no longer names a lap that is already under way in the second after each lap
+  starts.
+
 ## 2026-12-06
 
 Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHABI.md`.

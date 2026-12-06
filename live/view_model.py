@@ -225,6 +225,7 @@ def build_view(state: FeedState, cache: ViewCache | None = None) -> dict:
     current_lap, total_laps = state.lap_count()
     kind = session_kind(info)
     racing = kind in RACE_KINDS
+    leader_laps = current_lap - 1 if current_lap else None
 
     drivers_df = state.drivers_df()
     order_df = state.classification_df()
@@ -292,7 +293,7 @@ def build_view(state: FeedState, cache: ViewCache | None = None) -> dict:
     frames = None
     fresh: dict[tuple[int, int], tuple[tuple, tuple]] = {}
     for pair in pairs:
-        sig = (laps_of[pair[0]], laps_of[pair[1]], total_laps)
+        sig = (laps_of[pair[0]], laps_of[pair[1]], total_laps, leader_laps)
         hit = cache.results.get(pair)
         if hit is not None and hit[0] == sig:
             fresh[pair] = hit
@@ -300,7 +301,7 @@ def build_view(state: FeedState, cache: ViewCache | None = None) -> dict:
         if frames is None:
             frames = (state.latest_intervals_df(), state.laps_df(), state.stints_df())
         r = compute_strike(pair[0], pair[1], *frames, drivers_df, total_laps=total_laps,
-                           gap_seconds=gaps.get(pair))
+                           gap_seconds=gaps.get(pair), leader_laps=leader_laps)
         fresh[pair] = (sig, (r, *eta_summary(r)))
     cache.results = fresh
 
@@ -374,9 +375,10 @@ def chain_gap(state: FeedState, chaser: int, target: int) -> float | None:
 def strike_detail(state: FeedState, chaser: int, target: int) -> dict:
     """Full Time-to-Strike for any two drivers: the prediction plus the
     inputs behind it (pace, degradation, tyres) and the confidence notes."""
-    _, total_laps = state.lap_count()
+    current_lap, total_laps = state.lap_count()
     r = compute_strike(chaser, target, state.latest_intervals_df(), state.laps_df(), state.stints_df(),
-                       state.drivers_df(), total_laps=total_laps, gap_seconds=chain_gap(state, chaser, target))
+                       state.drivers_df(), total_laps=total_laps, gap_seconds=chain_gap(state, chaser, target),
+                       leader_laps=current_lap - 1 if current_lap else None)
     head, detail = eta_summary(r)
     f = r.factors
 
