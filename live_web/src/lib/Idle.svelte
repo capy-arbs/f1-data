@@ -48,6 +48,9 @@
         <span class="muted">({until(status.next_session.start)})</span>
       </p>
       <p class="muted">This page goes live on its own when the session starts.</p>
+    {:else if status}
+      <p>The next season's calendar isn't published yet. This page picks it up on its own and goes
+        live when the first session starts.</p>
     {/if}
   {/if}
 </main>
