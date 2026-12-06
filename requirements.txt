@@ -3,7 +3,7 @@
 # lockfile) can't silently pull a breaking major. Bump the caps deliberately
 # after testing a new major locally.
 # The Live Session page embeds Box-Box Live with st.iframe, added in 1.56.
-streamlit>=1.56.0,<2.0.0
+streamlit>=1.68.0,<2.0.0
 plotly>=5.18.0,<7.0.0
 requests>=2.31.0,<3.0.0
 pandas>=2.1.0,<3.0.0
