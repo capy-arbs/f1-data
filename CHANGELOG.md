@@ -9,6 +9,8 @@ Fixed, Removed.
 
 ## Unreleased
 
+## 2026-12-06 (night)
+
 ### Changed
 - The whole site now uses Box-Box Live's look: one set of colours, the Titillium Web and
   JetBrains Mono fonts (self-hosted), charts on the page background with matching tooltips,
