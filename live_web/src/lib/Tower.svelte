@@ -4,7 +4,11 @@
   import { COMPOUND_LETTER, gapText, lapTime } from './format';
   import { motionMs } from './motion';
 
-  let { rows, highlight = [] }: { rows: TowerRow[]; highlight?: number[] } = $props();
+  let {
+    rows,
+    highlight = [],
+    moved = {},
+  }: { rows: TowerRow[]; highlight?: number[]; moved?: Record<number, 'gained' | 'lost'> } = $props();
 
   let mode = $state<'gap' | 'interval'>('interval');
 
@@ -43,6 +47,8 @@
           animate:flip={{ duration: motionMs(450) }}
           class="state-{row.state}"
           class:hl={highlight.includes(row.num)}
+          class:gained={moved[row.num] === 'gained'}
+          class:lost={moved[row.num] === 'lost'}
           style="--team: {row.colour}"
         >
           <td class="c-pos mono">{row.state === 'retired' ? '' : row.pos}</td>
@@ -117,6 +123,11 @@
   }
   tbody tr { background: var(--surface); height: var(--row-h); transition: background-color var(--motion-fade); }
   tbody tr.hl { background: var(--surface-2); }
+  /* Overtake flash: a coloured inset edge that fades out. Colour is decorative;
+     the change is also announced through the live region. */
+  tbody tr.gained > :first-child { box-shadow: inset 0.25rem 0 0 var(--green); }
+  tbody tr.lost > :first-child { box-shadow: inset 0.25rem 0 0 var(--loss); }
+  tbody tr > :first-child { transition: box-shadow var(--motion-move) ease-out; }
   td, tbody th { padding: 0 var(--space-2); white-space: nowrap; text-align: left; font-weight: 400; }
   tbody tr > :first-child { border-radius: var(--radius) 0 0 var(--radius); }
   tbody tr > :last-child { border-radius: 0 var(--radius) var(--radius) 0; }

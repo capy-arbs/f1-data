@@ -15,6 +15,16 @@ Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHAB
 - Box-Box Live design preview (`live_web/`, not deployed): broadcast-style timing tower and
   battle cards, rendered from real race snapshots frozen out of saved feed recordings
   (`tools/extract_snapshots.py`, `live/view_model.py`).
+- Box-Box Live replay (not deployed): `live/server.py` streams the view over Server-Sent
+  Events from a recording played at any speed, with pause and jump-to-lap. Rows slide on
+  overtakes and flash green or red. Stream is gzipped per connection (about 0.75 KB/s per
+  viewer at 1x, 53x smaller than raw).
+
+### Fixed
+- Live view cost no longer grows with session length (bug 11): `data/feed_state.py` folds each
+  feed record once. Median view build is 3 ms from lap 10 to the flag of a full race, where
+  the Streamlit page's render grew from 10s to 90s. Parity with the existing shaping
+  functions is pinned by tests.
 
 ## 2026-11-29
 

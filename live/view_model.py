@@ -13,6 +13,7 @@ from typing import Any
 import pandas as pd
 
 from data import f1_live_client as flc
+from data.feed_state import FeedState
 from queries.strike import compute_strike, eta_summary
 
 VIEW_VERSION = 1
@@ -61,37 +62,6 @@ def _clean(obj: Any) -> Any:
     return obj
 
 
-def _merged(entries) -> dict:
-    state: dict = {}
-    for _, data in entries or ():
-        flc._deep_merge(state, data)
-    return state
-
-
-def _merged_lines(entries, normalize=None) -> dict[str, dict]:
-    lines: dict[str, dict] = {}
-    for _, data in entries or ():
-        for drv, upd in (data.get("Lines") or {}).items():
-            if not isinstance(upd, dict):
-                continue
-            if normalize is not None:
-                upd = normalize(upd)
-            flc._deep_merge(lines.setdefault(drv, {}), upd)
-    return lines
-
-
-def _feed_time(entries: dict) -> pd.Timestamp:
-    latest = pd.NaT
-    for topic_entries in entries.values():
-        for ts, _ in reversed(topic_entries):
-            if ts:
-                t = pd.Timestamp(ts).tz_localize(None)
-                if latest is pd.NaT or t > latest:
-                    latest = t
-                break
-    return latest
-
-
 def _sector(raw: dict) -> dict:
     value = raw.get("Value") or ""
     shown = value or raw.get("PreviousValue") or ""
@@ -128,10 +98,9 @@ def _driver_state(line: dict) -> str:
 _ENDED = ("Finished", "Finalised", "Ends")
 
 
-def _clock(entries: dict, feed_time: pd.Timestamp, status: str | None) -> dict:
+def _clock(clk: dict, feed_time: pd.Timestamp, status: str | None) -> dict:
     if status in _ENDED:
         return {"remaining_s": None, "running": False}
-    clk = _merged(entries.get("ExtrapolatedClock"))
     remaining = clk.get("Remaining")
     secs = None
     if remaining:
@@ -143,12 +112,7 @@ def _clock(entries: dict, feed_time: pd.Timestamp, status: str | None) -> dict:
     return {"remaining_s": secs, "running": bool(clk.get("Extrapolating"))}
 
 
-def _race_control(entries, limit: int = 20) -> list[dict]:
-    msgs: list[dict] = []
-    for _, data in entries or ():
-        raw = data.get("Messages", {})
-        items = raw.values() if isinstance(raw, dict) else raw if isinstance(raw, list) else ()
-        msgs.extend(m for m in items if isinstance(m, dict))
+def _race_control(msgs: list[dict], limit: int = 20) -> list[dict]:
     out = []
     for m in reversed(msgs[-limit:]):
         flag = m.get("Flag")
@@ -162,8 +126,7 @@ def _race_control(entries, limit: int = 20) -> list[dict]:
     return out
 
 
-def _weather(entries) -> dict | None:
-    w = _merged(entries)
+def _weather(w: dict) -> dict | None:
     if not w:
         return None
     return {
@@ -176,32 +139,35 @@ def _weather(entries) -> dict | None:
     }
 
 
-def build_view(entries: dict[str, list[tuple[str, dict]]], session_start=None) -> dict:
-    """Build the full view model from per-topic feed entries.
+class BattleCache:
+    """Per-pair strike predictions, recomputed only when one of the pair
+    completes a lap (or the pair is new). A full recompute of ~21 pairs costs
+    ~150 ms on x86 and several times that on the Pi; a lap completion touches
+    at most two pairs. Between recomputes the card's gap still moves, read
+    live from the tower."""
 
-    ``entries`` maps topic name (``"TimingData"``, ``"DriverList"``, ...) to the
-    ``[(ts, data), ...]`` list ``f1_live_client`` consumes.
-    """
-    timing = entries.get("TimingData", [])
-    timing_app = entries.get("TimingAppData", [])
-    feed_time = _feed_time(entries)
+    def __init__(self) -> None:
+        self.results: dict[tuple[int, int], tuple[tuple, tuple]] = {}
 
-    info = _merged(entries.get("SessionInfo"))
-    status = _merged(entries.get("SessionStatus")).get("Status")
-    track = _merged(entries.get("TrackStatus"))
+
+def build_view_from_entries(entries: dict[str, list[tuple[str, dict]]], session_start=None) -> dict:
+    return build_view(FeedState.from_entries(entries, session_start))
+
+
+def build_view(state: FeedState, cache: BattleCache | None = None) -> dict:
+    """Build the full view model from folded feed state."""
+    m = state.merged
+    info = m.get("SessionInfo", {})
+    status = m.get("SessionStatus", {}).get("Status")
+    track = m.get("TrackStatus", {})
     track_code, track_label = _TRACK_STATUS.get(str(track.get("Status")), ("unknown", track.get("Message") or ""))
-    current_lap, total_laps = flc.lap_count_from_entries(entries.get("LapCount"))
+    current_lap, total_laps = state.lap_count()
 
-    drivers_df = flc.drivers_from_entries(entries.get("DriverList"))
-    intervals_df = flc.intervals_from_entries(timing, session_start)
-    laps_df = flc.laps_from_entries(timing, timing_app, session_start)
-    stints_df = flc.stints_from_entries(timing_app, timing)
-    order_df = flc.classification_from_entries(timing)
-
-    lines = _merged_lines(timing, flc._normalize_timing_line)
-    app_lines = _merged_lines(timing_app)
-    stint_state = flc._collect_stint_state(timing_app)
-    stats = _merged_lines(entries.get("TimingStats"))
+    drivers_df = state.drivers_df()
+    order_df = state.classification_df()
+    lines = state.lines
+    app_lines = state.app_lines
+    stats = state.other_lines.get("TimingStats", {})
     driver_info = {str(r.driver_number): r for r in drivers_df.itertuples()}
 
     tower = []
@@ -209,14 +175,14 @@ def build_view(entries: dict[str, list[tuple[str, dict]]], session_start=None) -
         num = str(int(row.driver_number))
         line = lines.get(num, {})
         d = driver_info.get(num)
-        stints = stint_state.get(num, {})
+        stints = state.stints.get(num, {})
         cur = stints[max(stints, key=int)] if stints else {}
         pos = int(row.position)
         grid = _int(app_lines.get(num, {}).get("GridPos"))
         last = line.get("LastLapTime") or {}
         best = line.get("BestLapTime") or {}
         interval = line.get("IntervalToPositionAhead") or {}
-        state = _driver_state(line)
+        status_now = _driver_state(line)
         gap_raw = line.get("GapToLeader") or ""
         tower.append({
             "pos": pos,
@@ -225,10 +191,10 @@ def build_view(entries: dict[str, list[tuple[str, dict]]], session_start=None) -
             "name": d.full_name if d else "",
             "team": d.team_name if d else "",
             "colour": f"#{d.team_colour}" if d else "#888888",
-            "state": state,
+            "state": status_now,
             "grid": grid,
             "pos_change": (grid - pos) if grid else None,
-            "gap_s": 0.0 if pos == 1 and state != "retired" else _num(flc._parse_gap(gap_raw)),
+            "gap_s": 0.0 if pos == 1 and status_now != "retired" else _num(flc._parse_gap(gap_raw)),
             "gap_raw": gap_raw,
             "interval_s": None if pos == 1 else _num(flc._parse_gap(interval.get("Value"))),
             "interval_raw": interval.get("Value") or "",
@@ -250,11 +216,26 @@ def build_view(entries: dict[str, list[tuple[str, dict]]], session_start=None) -
         })
 
     running = [t for t in tower if t["state"] != "retired"]
+    pairs = [(behind["num"], ahead["num"]) for ahead, behind in zip(running, running[1:])]
+    cache = cache or BattleCache()
+    laps_of = {t["num"]: t["laps"] for t in running}
+    frames = None
+    fresh: dict[tuple[int, int], tuple[tuple, tuple]] = {}
+    for pair in pairs:
+        sig = (laps_of[pair[0]], laps_of[pair[1]], total_laps)
+        hit = cache.results.get(pair)
+        if hit is not None and hit[0] == sig:
+            fresh[pair] = hit
+            continue
+        if frames is None:
+            frames = (state.latest_intervals_df(), state.laps_df(), state.stints_df())
+        r = compute_strike(pair[0], pair[1], *frames, drivers_df, total_laps=total_laps)
+        fresh[pair] = (sig, (r, *eta_summary(r)))
+    cache.results = fresh
+
     battles = []
     for ahead, behind in zip(running, running[1:]):
-        r = compute_strike(behind["num"], ahead["num"], intervals_df, laps_df, stints_df,
-                           drivers_df, total_laps=total_laps)
-        head, detail = eta_summary(r)
+        r, head, detail = fresh[(behind["num"], ahead["num"])][1]
         battles.append({
             "chaser": behind["num"],
             "target": ahead["num"],
@@ -272,7 +253,7 @@ def build_view(entries: dict[str, list[tuple[str, dict]]], session_start=None) -
 
     view = {
         "v": VIEW_VERSION,
-        "feed_time": feed_time,
+        "feed_time": state.feed_time,
         "session": {
             "event": (info.get("Meeting") or {}).get("Name"),
             "circuit": ((info.get("Meeting") or {}).get("Circuit") or {}).get("ShortName"),
@@ -281,11 +262,11 @@ def build_view(entries: dict[str, list[tuple[str, dict]]], session_start=None) -
             "status": status,
             "lap": {"current": current_lap, "total": total_laps},
             "track": {"code": track_code, "label": track_label},
-            "clock": _clock(entries, feed_time, status),
+            "clock": _clock(m.get("ExtrapolatedClock", {}), state.feed_time, status),
         },
         "tower": tower,
         "battles": battles,
-        "race_control": _race_control(entries.get("RaceControlMessages")),
-        "weather": _weather(entries.get("WeatherData")),
+        "race_control": _race_control(state.race_control),
+        "weather": _weather(m.get("WeatherData", {})),
     }
     return _clean(view)

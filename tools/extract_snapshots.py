@@ -17,7 +17,7 @@ import time
 import pandas as pd
 
 from live.recording import cut_at, entries_by_topic, lap_start_times, load_records
-from live.view_model import build_view
+from live.view_model import build_view_from_entries
 
 MID_LAP = pd.Timedelta(seconds=45)
 
@@ -47,7 +47,7 @@ def main() -> None:
     for name, cutoff in cuts:
         t0 = time.perf_counter()
         subset = records if cutoff is None else cut_at(records, cutoff)
-        view = build_view(entries_by_topic(subset))
+        view = build_view_from_entries(entries_by_topic(subset))
         with open(os.path.join(args.out, f"{name}.json"), "w") as f:
             json.dump(view, f, indent=1)
         lap = view["session"]["lap"]

@@ -14,3 +14,6 @@ fastf1>=3.5.0,<4.0.0
 # Pulled in transitively by fastf1, but data/f1_signalr.py imports it directly
 # for the live SignalR websocket feed, so pin it explicitly.
 signalrcore>=0.9.5,<1.1.0
+# Box-Box Live server (live/server.py). Pure Python, so no aarch64 wheel risk.
+starlette>=1.0.0,<2.0.0
+uvicorn>=0.30.0,<1.0.0
