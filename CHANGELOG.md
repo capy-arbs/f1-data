@@ -9,6 +9,8 @@ Fixed, Removed.
 
 ## Unreleased
 
+## 2026-12-06 (late)
+
 ### Fixed
 - Streamlit 1.68 (was 1.59 on the server): its older sidebar markup failed an accessibility
   check on every page.
