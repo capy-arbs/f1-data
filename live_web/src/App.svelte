@@ -11,7 +11,7 @@
   import { tick } from 'svelte';
   import { announcements } from './lib/announce';
   import { connectStream, type Connection } from './lib/stream.svelte';
-  import { recordingLabel, type RecordingInfo, type View } from './lib/types';
+  import { isRacing, recordingLabel, type RecordingInfo, type View } from './lib/types';
 
   type FixtureEntry = { name: string; label: string };
 
@@ -35,6 +35,7 @@
   let starting = $state<string | null>(null);   // label of a replay being opened
   const api = $derived(replay ? `api/replays/${replay.id}` : 'api');
 
+  const racing = $derived(isRacing(view?.session.kind));
   const sessionEnded = $derived(['Finished', 'Finalised', 'Ends'].includes(view?.session.status ?? ''));
 
   function readFavourites(): number[] {
@@ -239,13 +240,15 @@
 
   <main class="layout">
     <div class="main-col">
-      <div id="timing" tabindex="-1"><Tower rows={view.tower} highlight={favourites} {moved} /></div>
-      {#if !fixtureMode}<StrikeDetail rows={view.tower} pair={strikePair} onpair={setPair} endpoint="{api}/strike" />{/if}
+      <div id="timing" tabindex="-1"><Tower rows={view.tower} highlight={favourites} {moved} kind={view.session.kind} /></div>
+      {#if !fixtureMode && racing}<StrikeDetail rows={view.tower} pair={strikePair} onpair={setPair} endpoint="{api}/strike" />{/if}
       <Strategy rows={view.tower} totalLaps={view.session.lap.total} currentLap={sessionEnded ? null : view.session.lap.current} highlight={favourites} />
     </div>
     <aside class="side">
+      {#if racing}
       <Battles battles={view.battles} rows={view.tower} {favourites} onfavourites={setFavourites}
         ondetails={fixtureMode ? undefined : showDetails} ended={sessionEnded} />
+      {/if}
       <RaceControl messages={view.race_control} />
     </aside>
   </main>

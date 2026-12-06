@@ -27,13 +27,17 @@ def main() -> None:
     ap.add_argument("recording")
     ap.add_argument("--lap", type=int, action="append", default=[])
     ap.add_argument("--end", action="store_true", help="also write the end-of-recording state")
+    ap.add_argument("--fraction", type=float, action="append", default=[],
+                    help="cut this far through the feed, for sessions without laps (qualifying)")
     ap.add_argument("--out", default="live_web/public/fixtures")
     ap.add_argument("--prefix", required=True)
     args = ap.parse_args()
 
     records = load_records(args.recording)
     starts = lap_start_times(records)
-    cuts = []
+    timed = [r for r in records if r.ts]
+    cuts = [(f"{args.prefix}-{round(f * 100):02d}pct", timed[min(int(len(timed) * f), len(timed) - 1)].time)
+            for f in args.fraction]
     for lap in args.lap:
         if lap not in starts:
             raise SystemExit(f"lap {lap} not in recording (have {min(starts)}-{max(starts)})")
@@ -50,8 +54,10 @@ def main() -> None:
         view = build_view_from_entries(entries_by_topic(subset))
         with open(os.path.join(args.out, f"{name}.json"), "w") as f:
             json.dump(view, f, indent=1)
-        lap = view["session"]["lap"]
-        label = f"{view['session']['event']} {view['session']['name']} - lap {lap['current']}/{lap['total']}"
+        s, lap = view["session"], view["session"]["lap"]
+        where = (f"Q{s['part']}" if s["part"] else
+                 f"lap {lap['current']}/{lap['total']}" if lap["current"] else name.rsplit("-", 1)[1])
+        label = f"{s['event']} {s['name']} - {where}"
         index = [e for e in index if e["name"] != name] + [{"name": name, "label": label}]
         print(f"{name}: {label}, {len(view['tower'])} cars, {time.perf_counter() - t0:.1f}s")
     index.sort(key=lambda e: e["name"])

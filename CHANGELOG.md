@@ -12,6 +12,9 @@ Fixed, Removed.
 ### Added
 - Box-Box Live records pre-season testing days, each under its own name (2026's two test
   weeks would otherwise have shared one recording).
+- Box-Box Live in practice, qualifying and testing: gaps to the fastest time (they were blank),
+  a best-lap column, the qualifying segment in the header, and knocked-out cars marked "Out in
+  Q1/Q2". Battles and Time to Strike now show only in races and sprints.
 
 ## 2026-12-06
 

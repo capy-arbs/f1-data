@@ -20,6 +20,22 @@
   "label": "Abu Dhabi Grand Prix Race - lap 45/58"
  },
  {
+  "name": "belgium-quali-30pct",
+  "label": "Belgian Grand Prix Qualifying - Q1"
+ },
+ {
+  "name": "belgium-quali-60pct",
+  "label": "Belgian Grand Prix Qualifying - Q2"
+ },
+ {
+  "name": "belgium-quali-97pct",
+  "label": "Belgian Grand Prix Qualifying - Q3"
+ },
+ {
+  "name": "p2-sample-end",
+  "label": "Austrian Grand Prix Practice 2 - end"
+ },
+ {
   "name": "qatar-end",
   "label": "Qatar Grand Prix Race - lap 57/57"
  },

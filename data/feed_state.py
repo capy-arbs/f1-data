@@ -58,6 +58,8 @@ class FeedState:
     stints: dict[str, dict] = field(default_factory=dict)         # _collect_stint_state
     cur_laps: dict[str, int] = field(default_factory=dict)
     race_control: list[dict] = field(default_factory=list)
+    session_part: int | None = None                               # qualifying segment, 1-3
+    entries_per_part: list[int] = field(default_factory=list)     # TimingData NoEntries
     _rc_seen: set[tuple] = field(default_factory=set)
 
     _lap_counter: dict[str, dict] = field(default_factory=dict)   # {"n": int, "pit_out": bool}
@@ -106,6 +108,18 @@ class FeedState:
                     flc._deep_merge(target.setdefault(drv, {}), upd)
 
     def _apply_timing(self, date: pd.Timestamp, data: dict) -> None:
+        part = flc._safe_int(data.get("SessionPart"))
+        if part:
+            self.session_part = part
+        entries = data.get("NoEntries")
+        if isinstance(entries, list):
+            entries = dict(enumerate(entries))
+        if isinstance(entries, dict):
+            for k, n in entries.items():
+                i, n = flc._safe_int(k), flc._safe_int(n)
+                if i is not None and n:
+                    self.entries_per_part += [0] * (i + 1 - len(self.entries_per_part))
+                    self.entries_per_part[i] = n
         for drv, upd in (data.get("Lines") or {}).items():
             if not isinstance(upd, dict):
                 continue
@@ -147,8 +161,8 @@ class FeedState:
                 counter["pit_out"] = False
 
     def _offer_interval(self, num: int, date: pd.Timestamp, line: dict) -> None:
-        gap = flc._parse_gap(line.get("GapToLeader"))
-        iv = flc._parse_gap((line.get("IntervalToPositionAhead") or {}).get("Value"))
+        gap_raw, iv_raw = flc.timing_gaps(line, self.session_part)
+        gap, iv = flc._parse_gap(gap_raw), flc._parse_gap(iv_raw)
         if gap is None and flc._safe_int(line.get("Position")) == 1:
             gap = 0.0
         if line.get("Retired") or line.get("Stopped"):

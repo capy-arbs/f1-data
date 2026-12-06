@@ -16,7 +16,7 @@ from data import f1_live_client as flc
 from data.feed_state import FeedState
 from queries.strike import compute_strike, eta_summary
 
-VIEW_VERSION = 1
+VIEW_VERSION = 2
 
 # TrackStatus.Status codes as sent by the feed.
 _TRACK_STATUS = {
@@ -82,9 +82,46 @@ def _lap_flag(raw: dict) -> str | None:
     return None
 
 
+def session_kind(info: dict) -> str:
+    """race, sprint, qualifying, practice or testing, from SessionInfo."""
+    name, typ = str(info.get("Name") or ""), str(info.get("Type") or "")
+    if "Testing" in str((info.get("Meeting") or {}).get("Name") or ""):
+        return "testing"
+    if typ == "Race":
+        return "sprint" if "Sprint" in name else "race"
+    if typ == "Qualifying" or "Qualifying" in name or "Shootout" in name:
+        return "qualifying"
+    return "practice"
+
+
+RACE_KINDS = ("race", "sprint")
+
+
+def _out_in(pos: int, entries_per_part: list[int]) -> int | None:
+    """Qualifying segment a knocked-out car went out in, from the cut sizes."""
+    for part, n in enumerate(entries_per_part[1:], start=1):
+        if pos > n:
+            return part
+    return None
+
+
+def _best_lap(line: dict, part: int | None, kind: str) -> dict:
+    """Qualifying ranks on the current segment's best, so show that; a car
+    knocked out keeps the best from its last segment."""
+    per_part = line.get("BestLapTimes")
+    if kind != "qualifying" or not part or not isinstance(per_part, dict):
+        return line.get("BestLapTime") or {}
+    if line.get("KnockedOut"):
+        set_ = [k for k, v in per_part.items() if (v or {}).get("Value")]
+        return per_part[max(set_, key=int)] if set_ else {}
+    return per_part.get(str(part - 1)) or {}
+
+
 def _driver_state(line: dict) -> str:
     if line.get("Retired") or line.get("Stopped"):
         return "retired"
+    if line.get("KnockedOut"):
+        return "knocked_out"
     if line.get("InPit"):
         return "pit"
     if line.get("PitOut"):
@@ -186,6 +223,8 @@ def build_view(state: FeedState, cache: ViewCache | None = None) -> dict:
     track = m.get("TrackStatus", {})
     track_code, track_label = _TRACK_STATUS.get(str(track.get("Status")), ("unknown", track.get("Message") or ""))
     current_lap, total_laps = state.lap_count()
+    kind = session_kind(info)
+    racing = kind in RACE_KINDS
 
     drivers_df = state.drivers_df()
     order_df = state.classification_df()
@@ -206,10 +245,13 @@ def build_view(state: FeedState, cache: ViewCache | None = None) -> dict:
         pos = int(row.position)
         grid = _int(app_lines.get(num, {}).get("GridPos"))
         last = line.get("LastLapTime") or {}
-        best = line.get("BestLapTime") or {}
+        best = _best_lap(line, state.session_part, kind)
         interval = line.get("IntervalToPositionAhead") or {}
         status_now = _driver_state(line)
-        gap_raw = line.get("GapToLeader") or ""
+        gap_raw, interval_raw = (v or "" for v in flc.timing_gaps(line, state.session_part))
+        best_t = flc._parse_lap_time(best.get("Value"))
+        # A timed session's P1 has no gap until someone sets a time.
+        is_ref = pos == 1 and status_now != "retired" and (racing or best_t is not None)
         tower.append({
             "pos": pos,
             "num": int(num),
@@ -220,16 +262,17 @@ def build_view(state: FeedState, cache: ViewCache | None = None) -> dict:
             "state": status_now,
             "grid": grid,
             "pos_change": (grid - pos) if grid else None,
-            "gap_s": 0.0 if pos == 1 and status_now != "retired" else _num(flc._parse_gap(gap_raw)),
+            "gap_s": 0.0 if is_ref else _num(flc._parse_gap(gap_raw)),
             "gap_raw": gap_raw,
-            "interval_s": None if pos == 1 else _num(flc._parse_gap(interval.get("Value"))),
-            "interval_raw": interval.get("Value") or "",
+            "interval_s": None if pos == 1 else _num(flc._parse_gap(interval_raw)),
+            "interval_raw": interval_raw,
+            "out_in": _out_in(pos, state.entries_per_part) if status_now == "knocked_out" else None,
             "catching": bool(interval.get("Catching")),
             "laps": _int(line.get("NumberOfLaps")),
             "pits": _int(line.get("NumberOfPitStops")) or 0,
             "last_lap": {"t": flc._parse_lap_time(last.get("Value")), "flag": _lap_flag(last)},
             "best_lap": {
-                "t": flc._parse_lap_time(best.get("Value")),
+                "t": best_t,
                 "lap": _int(best.get("Lap")),
                 "fastest": (stats.get(num, {}).get("PersonalBestLapTime") or {}).get("Position") == 1,
             },
@@ -242,7 +285,7 @@ def build_view(state: FeedState, cache: ViewCache | None = None) -> dict:
             "stints": stint_history.get(int(num), []),
         })
 
-    running = [t for t in tower if t["state"] != "retired"]
+    running = [t for t in tower if t["state"] != "retired"] if racing else []
     pairs = [(behind["num"], ahead["num"]) for ahead, behind in zip(running, running[1:])]
     laps_of = {t["num"]: t["laps"] for t in running}
     gaps = {(behind["num"], ahead["num"]): behind["interval_s"] for ahead, behind in zip(running, running[1:])}
@@ -287,6 +330,8 @@ def build_view(state: FeedState, cache: ViewCache | None = None) -> dict:
             "circuit": ((info.get("Meeting") or {}).get("Circuit") or {}).get("ShortName"),
             "name": info.get("Name"),
             "type": info.get("Type"),
+            "kind": kind,
+            "part": state.session_part if kind == "qualifying" else None,
             "status": status,
             "lap": {"current": current_lap, "total": total_laps},
             "track": {"code": track_code, "label": track_label},

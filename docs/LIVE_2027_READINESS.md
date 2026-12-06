@@ -6,6 +6,6 @@ Box-Box Live had only ever run on race replays when the Streamlit Live page was 
 | Item | Status |
 |---|---|
 | A1 Testing in the schedule | Done. `include_testing=True`; testing events numbered per year by date (`Pre-Season Testing 1/2`, sessions `Day 1-3`) because FastF1 names both 2026 tests identically, which would have merged two weeks into one recording; 9.5h window. Checked on the real 2025 (123 sessions) and 2026 (121) schedules: every slug unique |
-| A2 Practice/qualifying/testing view | Next |
+| A2 Practice/qualifying/testing view | Done. A real qualifying source turned up in the archived FastF1 HTTP cache (2026 Belgian GP Q, raw `.jsonStream`s); `tools/jsonstream_to_recording.py` converts it, and a trimmed copy is the test fixture. Gaps via `timing_gaps()`, segment best laps, knock-outs, no battles/strike outside race/sprint. Also fixed: qualifying's `BestLapTimes`/`Stats` lists were being wiped by the first delta. Practice/qualifying fixtures added to the design review; axe clean at 1440/1040/390 |
 | A3 Lap-tick glitch in strike ETAs | To do |
 | A4 Pre-season dry run checklist | To do |

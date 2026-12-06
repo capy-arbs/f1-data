@@ -37,10 +37,66 @@ def test_tower_positions_are_contiguous(p2_view):
     assert [r["pos"] for r in p2_view["tower"]] == list(range(1, len(p2_view["tower"]) + 1))
 
 
-def test_battles_pair_adjacent_running_cars(p2_view):
-    running = [r for r in p2_view["tower"] if r["state"] != "retired"]
-    pairs = [(b["chaser"], b["target"]) for b in p2_view["battles"]]
-    assert pairs == [(b["num"], a["num"]) for a, b in zip(running, running[1:])]
+def test_practice_reads_gap_to_fastest_and_has_no_battles(p2_view):
+    # Practice sends TimeDiffToFastest / TimeDiffToPositionAhead, not GapToLeader.
+    assert p2_view["session"]["kind"] == "practice"
+    assert p2_view["battles"] == []
+    timed = [r for r in p2_view["tower"] if r["best_lap"]["t"] is not None]
+    assert len(timed) > 15
+    assert all(r["gap_s"] is not None for r in timed)
+    assert all(r["interval_s"] is not None for r in timed[1:])
+    assert timed[1]["gap_s"] == pytest.approx(timed[1]["best_lap"]["t"] - timed[0]["best_lap"]["t"])
+
+
+def test_battles_pair_adjacent_running_cars():
+    entries = entries_by_topic(load_records(FIXTURE))
+    entries["SessionInfo"] = [(ts, {**d, "Type": "Race", "Name": "Race"}) for ts, d in entries["SessionInfo"]]
+    view = build_view(entries)
+    assert view["session"]["kind"] == "race"
+    running = [r for r in view["tower"] if r["state"] != "retired"]
+    pairs = [(b["chaser"], b["target"]) for b in view["battles"]]
+    assert pairs and pairs == [(b["num"], a["num"]) for a, b in zip(running, running[1:])]
+
+
+QUALI = os.path.join(os.path.dirname(__file__), "fixtures", "signalr_quali_sample.txt")
+
+
+@pytest.fixture(scope="module")
+def quali_records():
+    # 2026 Belgian GP qualifying, converted from F1's archive by
+    # tools/jsonstream_to_recording.py, with sector-only deltas dropped.
+    return load_records(QUALI)
+
+
+def _quali_view(records, frac):
+    timed = [r for r in records if r.ts]
+    return build_view(entries_by_topic(cut_at(records, timed[int(len(timed) * frac)].time)))
+
+
+def test_qualifying_segments_and_knockouts(quali_records):
+    q1, q3 = _quali_view(quali_records, 0.3), _quali_view(quali_records, 0.97)
+    assert (q1["session"]["kind"], q1["session"]["part"]) == ("qualifying", 1)
+    assert q3["session"]["part"] == 3
+    assert q1["battles"] == q3["battles"] == []
+    assert not any(r["state"] == "knocked_out" for r in q1["tower"])
+    out = {r["pos"]: r["out_in"] for r in q3["tower"] if r["state"] == "knocked_out"}
+    assert out == {**{p: 2 for p in range(11, 17)}, **{p: 1 for p in range(17, 23)}}
+    top = [r for r in q3["tower"][:10] if r["best_lap"]["t"] is not None]
+    assert len(top) == 9                                    # Hadjar set no Q3 time
+    # Q3 ranks on Q3 times: the shown best laps are in order and gaps match them.
+    assert [r["best_lap"]["t"] for r in top] == sorted(r["best_lap"]["t"] for r in top)
+    assert top[1]["gap_s"] == pytest.approx(top[1]["best_lap"]["t"] - top[0]["best_lap"]["t"])
+
+
+def test_session_kind():
+    from live.view_model import session_kind
+    def k(typ, name, meeting="Belgian Grand Prix"):
+        return session_kind({"Type": typ, "Name": name, "Meeting": {"Name": meeting}})
+    assert k("Race", "Race") == "race"
+    assert k("Race", "Sprint") == "sprint"
+    assert k("Qualifying", "Sprint Qualifying") == "qualifying"
+    assert k("Practice", "Practice 1") == "practice"
+    assert k("Practice", "Day 1", "Pre-Season Testing") == "testing"
 
 
 def test_cut_at_keeps_snapshot_and_earlier_deltas():

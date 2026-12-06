@@ -23,10 +23,10 @@ export function clock(s: number | null): string {
 }
 
 /** What the gap column says for a row, in broadcast terms. */
-export function gapText(row: TowerRow, mode: 'gap' | 'interval'): string {
-  if (row.state === 'retired') return 'OUT';
-  if (row.state === 'pit') return 'PIT';
-  if (row.pos === 1) return 'LEADER';
+export function gapText(row: TowerRow, mode: 'gap' | 'interval', racing = true): string {
+  if (row.state === 'retired' || row.state === 'knocked_out') return 'OUT';
+  if (racing && row.state === 'pit') return 'PIT';
+  if (row.pos === 1) return racing ? 'LEADER' : row.gap_s === 0 ? 'FASTEST' : '';
   if (mode === 'interval') return row.interval_s != null ? secs(row.interval_s) : row.interval_raw;
   if (row.gap_s != null) return secs(row.gap_s);
   return row.gap_raw.replace(/\s+/g, ' ').trim();
