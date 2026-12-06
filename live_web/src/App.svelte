@@ -1,0 +1,122 @@
+<script lang="ts">
+  import Header from './lib/Header.svelte';
+  import Tower from './lib/Tower.svelte';
+  import Battles from './lib/Battles.svelte';
+  import RaceControl from './lib/RaceControl.svelte';
+  import { announcements } from './lib/announce';
+  import type { View } from './lib/types';
+
+  type FixtureEntry = { name: string; label: string };
+
+  const PIN_KEY = 'boxbox.pinnedBattle';
+
+  let fixtures = $state<FixtureEntry[]>([]);
+  let current = $state<string>('');
+  let view = $state<View | null>(null);
+  let error = $state<string | null>(null);
+  let pinned = $state<string | null>(localStorage.getItem(PIN_KEY));
+  let announcement = $state('');
+
+  const sessionEnded = $derived(['Finished', 'Finalised', 'Ends'].includes(view?.session.status ?? ''));
+  const pinnedPair = $derived(pinned ? pinned.split('-').map(Number) : []);
+
+  function setPinned(key: string | null) {
+    pinned = key;
+    if (key) localStorage.setItem(PIN_KEY, key);
+    else localStorage.removeItem(PIN_KEY);
+  }
+
+  async function load(name: string) {
+    try {
+      const res = await fetch(`fixtures/${name}.json`);
+      if (!res.ok) throw new Error(`${res.status} loading ${name}`);
+      const next: View = await res.json();
+      const said = announcements(view, next);
+      if (said.length) announcement = said.join('. ');
+      view = next;
+      current = name;
+      error = null;
+      const url = new URL(location.href);
+      url.searchParams.set('fixture', name);
+      history.replaceState(null, '', url);
+    } catch (e) {
+      error = String(e);
+    }
+  }
+
+  $effect(() => {
+    fetch('fixtures/index.json')
+      .then((r) => r.json())
+      .then((list: FixtureEntry[]) => {
+        fixtures = list;
+        const wanted = new URL(location.href).searchParams.get('fixture');
+        load(list.some((f) => f.name === wanted) ? wanted! : list[0].name);
+      })
+      .catch((e) => (error = String(e)));
+  });
+
+  function step(delta: number) {
+    const i = fixtures.findIndex((f) => f.name === current);
+    const next = fixtures[(i + delta + fixtures.length) % fixtures.length];
+    if (next) load(next.name);
+  }
+</script>
+
+<a class="skip" href="#timing">Skip to timing</a>
+
+{#if view}
+  <Header {view} source="Design preview: {fixtures.find((f) => f.name === current)?.label ?? current}" />
+
+  <nav class="fixtures" aria-label="Design fixtures">
+    <button type="button" onclick={() => step(-1)} aria-label="Previous fixture">‹</button>
+    <label>
+      <span class="visually-hidden">Fixture</span>
+      <select value={current} onchange={(e) => load((e.currentTarget as HTMLSelectElement).value)}>
+        {#each fixtures as f (f.name)}<option value={f.name}>{f.label}</option>{/each}
+      </select>
+    </label>
+    <button type="button" onclick={() => step(1)} aria-label="Next fixture">›</button>
+  </nav>
+
+  <main class="layout">
+    <div id="timing" tabindex="-1"><Tower rows={view.tower} highlight={pinnedPair} /></div>
+    <aside class="side">
+      <Battles battles={view.battles} rows={view.tower} {pinned} onpin={setPinned} ended={sessionEnded} />
+      <RaceControl messages={view.race_control} />
+    </aside>
+  </main>
+{:else if error}
+  <p class="error" role="alert">Could not load data: {error}</p>
+{:else}
+  <p class="loading">Loading…</p>
+{/if}
+
+<div class="visually-hidden" aria-live="polite" aria-atomic="true">{announcement}</div>
+
+<style>
+  .skip { position: absolute; left: -100rem; top: var(--space-2); background: var(--surface-2); padding: var(--space-2) var(--space-3); z-index: 10; }
+  .skip:focus { left: var(--space-2); }
+
+  .fixtures {
+    display: flex; align-items: center; gap: var(--space-2); justify-content: flex-end;
+    padding: var(--space-2) var(--space-6); border-bottom: 1px solid var(--line); background: var(--bg);
+  }
+  .fixtures button, .fixtures select {
+    background: var(--surface); color: var(--text); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: var(--space-1) var(--space-3); font-size: 0.8125rem;
+  }
+
+  .layout {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+    gap: var(--space-6); padding: var(--space-6); max-width: 100rem; margin: 0 auto;
+  }
+  .side { display: grid; gap: var(--space-6); align-content: start; }
+  #timing:focus { outline: none; }
+
+  @media (max-width: 64rem) {
+    .layout { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
+  }
+
+  .error, .loading { padding: var(--space-6); }
+  .error { color: var(--red-text); }
+</style>

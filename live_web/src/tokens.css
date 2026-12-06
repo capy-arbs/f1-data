@@ -1,0 +1,43 @@
+/* Box-Box design tokens. Single source for the live app; Phase 5 ports these
+   to the Streamlit theme. Text colours are checked against --bg for WCAG AA. */
+:root {
+  --bg: #0a0b0f;
+  --surface: #15161d;
+  --surface-2: #1d1f28;
+  --line: #2a2d38;
+  --text: #f5f5f7;
+  --text-muted: #a1a5b3;        /* 7.9:1 on --bg */
+  --red: #e10600;               /* brand; used for bars and fills, not body text */
+  --red-text: #ff4d47;          /* 5.6:1 on --bg */
+  --purple: #c084fc;            /* overall fastest, 7.5:1 */
+  --green: #4ade80;             /* personal best / gained, 10.6:1 */
+  --loss: #f87171;              /* lost positions, 6.6:1 */
+  --amber: #fbbf24;             /* yellow / VSC, 11.3:1 */
+
+  --tyre-soft: #e8352c;
+  --tyre-medium: #ffd12e;
+  --tyre-hard: #f0f0ec;
+  --tyre-inter: #43b02a;
+  --tyre-wet: #2f8fd8;
+
+  --font-ui: "Titillium Web", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --radius: 0.375rem;
+  --row-h: 2.25rem;
+
+  --motion-move: 450ms;
+  --motion-fade: 200ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-move: 0ms;
+    --motion-fade: 0ms;
+  }
+}
