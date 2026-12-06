@@ -132,8 +132,9 @@ cached until DriverList changes.
 | Time to Strike for any two drivers | Done (`29bf049`); also fixed notes that said the gap would widen when it shrinks |
 | Past-session replays | Done (`0b6e57a`). The archive dir is the library; one replay per viewer, shared parse, max 4, closed after 60s unwatched, refused while live. Abu Dhabi and Qatar copied into `/var/lib/f1-live/recordings/` on the Pi |
 | Served under `/live/` + embedded in Box-Box | Done (`0c49199`), gated on `BOXBOX_LIVE_URL`, so it deploys as a no-op. Tested locally: no outer scroll at 1440 and 390 wide, replay and strike work inside the frame |
-| Tunnel path rule (`deploy/pi-setup.md` section 8) | Waiting on the user: needs a time for the ~5s game blip |
-| Retire `pages/14_Live_Race.py` | After the embed is live |
+| Tunnel path rule (`deploy/pi-setup.md` section 8) | Done 19:23 UTC, nobody on the game. `/live/` public; Live Session embeds it (`BOXBOX_LIVE_URL` drop-in). Verified through Cloudflare: SSE unbuffered, replay + strike in the frame, no outer scroll at 1440/390 |
+| Replay speed (`e930f5d`) | Checkpoints every 10 laps + JSON recording cache. Capped service on the Pi: lap jumps 0.16-2.3s (were 4-7s), reopen after restart 3.8s (was ~24s) |
+| Retire `pages/14_Live_Race.py` | Next |
 
 ### 11. Live tick cost still grows with session length (Qatar regression, second layer)
 
