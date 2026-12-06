@@ -358,7 +358,10 @@ def _stint_boundaries(drv_stints: dict, cur_laps: dict[str, int]) -> dict[str, l
 # -- Public data functions (matching data/live.py contracts) ---------------
 
 def get_drivers(session_key) -> pd.DataFrame:
-    entries = _fetch_stream(session_key, "DriverList.jsonStream")
+    return drivers_from_entries(_fetch_stream(session_key, "DriverList.jsonStream"))
+
+
+def drivers_from_entries(entries) -> pd.DataFrame:
     empty = pd.DataFrame(columns=["driver_number", "name_acronym", "full_name",
                                    "team_name", "team_colour"])
     if not entries:
@@ -383,12 +386,7 @@ def get_drivers(session_key) -> pd.DataFrame:
 
 
 def get_laps(session_key, driver_number: int | None = None) -> pd.DataFrame:
-    cols = [
-        "driver_number", "lap_number", "lap_duration",
-        "duration_sector_1", "duration_sector_2", "duration_sector_3",
-        "is_pit_out_lap", "date_start", "compound", "tyre_life", "position",
-    ]
-    empty = pd.DataFrame(columns=cols)
+    empty = pd.DataFrame(columns=_LAP_COLS)
 
     timing = _fetch_stream(session_key, "TimingData.jsonStream")
     if not timing:
@@ -396,6 +394,24 @@ def get_laps(session_key, driver_number: int | None = None) -> pd.DataFrame:
 
     _, session_start = _get_session_info(session_key)
     timing_app = _fetch_stream(session_key, "TimingAppData.jsonStream")
+    df = laps_from_entries(timing, timing_app, session_start)
+    if driver_number is not None and not df.empty:
+        df = df[df["driver_number"] == driver_number].reset_index(drop=True)
+    return df
+
+
+_LAP_COLS = [
+    "driver_number", "lap_number", "lap_duration",
+    "duration_sector_1", "duration_sector_2", "duration_sector_3",
+    "is_pit_out_lap", "date_start", "compound", "tyre_life", "position",
+]
+
+
+def laps_from_entries(timing, timing_app, session_start) -> pd.DataFrame:
+    cols = _LAP_COLS
+    empty = pd.DataFrame(columns=cols)
+    if not timing:
+        return empty
 
     drv_stint_state = _collect_stint_state(timing_app)
 
@@ -459,19 +475,22 @@ def get_laps(session_key, driver_number: int | None = None) -> pd.DataFrame:
 
     if not laps:
         return empty
-    df = pd.DataFrame(laps)
-    if driver_number is not None:
-        df = df[df["driver_number"] == driver_number]
-    return df[cols].reset_index(drop=True)
+    return pd.DataFrame(laps)[cols].reset_index(drop=True)
 
 
 def get_intervals(session_key) -> pd.DataFrame:
     timing = _fetch_stream(session_key, "TimingData.jsonStream")
+    if not timing:
+        return intervals_from_entries(timing, None)
+    _, session_start = _get_session_info(session_key)
+    return intervals_from_entries(timing, session_start)
+
+
+def intervals_from_entries(timing, session_start) -> pd.DataFrame:
     empty = pd.DataFrame(columns=["driver_number", "gap_to_leader", "interval", "date"])
     if not timing:
         return empty
 
-    _, session_start = _get_session_info(session_key)
     drv_state: dict[str, dict] = {}
     rows: list[dict] = []
 
@@ -501,11 +520,17 @@ def get_intervals(session_key) -> pd.DataFrame:
 
 def get_position(session_key) -> pd.DataFrame:
     timing = _fetch_stream(session_key, "TimingData.jsonStream")
+    if not timing:
+        return positions_from_entries(timing, None)
+    _, session_start = _get_session_info(session_key)
+    return positions_from_entries(timing, session_start)
+
+
+def positions_from_entries(timing, session_start) -> pd.DataFrame:
     empty = pd.DataFrame(columns=["driver_number", "position", "date"])
     if not timing:
         return empty
 
-    _, session_start = _get_session_info(session_key)
     rows: list[dict] = []
 
     for ts, data in timing:
@@ -531,9 +556,12 @@ def get_classification(session_key) -> pd.DataFrame:
     ``Retired``/``Stopped`` but keeps its last position, so we re-rank rather
     than trust the frozen number.
     """
+    return classification_from_entries(_fetch_stream(session_key, "TimingData.jsonStream"))
+
+
+def classification_from_entries(timing) -> pd.DataFrame:
     cols = ["driver_number", "position", "status", "retired"]
     empty = pd.DataFrame(columns=cols)
-    timing = _fetch_stream(session_key, "TimingData.jsonStream")
     if not timing:
         return empty
 
@@ -570,9 +598,16 @@ def get_classification(session_key) -> pd.DataFrame:
 def get_stints(session_key) -> pd.DataFrame:
     cols = ["driver_number", "stint_number", "compound",
             "lap_start", "lap_end", "tyre_age_at_start"]
-    empty = pd.DataFrame(columns=cols)
-
     timing_app = _fetch_stream(session_key, "TimingAppData.jsonStream")
+    if not timing_app:
+        return pd.DataFrame(columns=cols)
+    return stints_from_entries(timing_app, _fetch_stream(session_key, "TimingData.jsonStream"))
+
+
+def stints_from_entries(timing_app, timing) -> pd.DataFrame:
+    cols = ["driver_number", "stint_number", "compound",
+            "lap_start", "lap_end", "tyre_age_at_start"]
+    empty = pd.DataFrame(columns=cols)
     if not timing_app:
         return empty
 
@@ -580,7 +615,6 @@ def get_stints(session_key) -> pd.DataFrame:
     if not drv_stints:
         return empty
 
-    timing = _fetch_stream(session_key, "TimingData.jsonStream")
     cur_laps: dict[str, int] = {}
     for _, data in timing:
         for drv, updates in (data.get("Lines") or {}).items():
@@ -626,12 +660,18 @@ def get_pits(session_key) -> pd.DataFrame:
 
 def get_weather(session_key) -> pd.DataFrame:
     entries = _fetch_stream(session_key, "WeatherData.jsonStream")
+    if not entries:
+        return weather_from_entries(entries, None)
+    _, session_start = _get_session_info(session_key)
+    return weather_from_entries(entries, session_start)
+
+
+def weather_from_entries(entries, session_start) -> pd.DataFrame:
     empty = pd.DataFrame(columns=["date", "air_temperature", "track_temperature",
                                    "humidity", "rainfall", "wind_speed", "wind_direction"])
     if not entries:
         return empty
 
-    _, session_start = _get_session_info(session_key)
     rows: list[dict] = []
     for ts, data in entries:
         if not isinstance(data, dict):
@@ -663,7 +703,10 @@ def get_lap_count(session_key) -> tuple[int | None, int | None]:
     deltas gives the live lap against the scheduled distance. Either value is
     None when the topic hasn't arrived — practice and qualifying never send it.
     """
-    entries = _fetch_stream(session_key, "LapCount.jsonStream")
+    return lap_count_from_entries(_fetch_stream(session_key, "LapCount.jsonStream"))
+
+
+def lap_count_from_entries(entries) -> tuple[int | None, int | None]:
     if not entries:
         return None, None
 
@@ -672,7 +715,10 @@ def get_lap_count(session_key) -> tuple[int | None, int | None]:
 
 
 def get_race_control(session_key) -> pd.DataFrame:
-    entries = _fetch_stream(session_key, "RaceControlMessages.jsonStream")
+    return race_control_from_entries(_fetch_stream(session_key, "RaceControlMessages.jsonStream"))
+
+
+def race_control_from_entries(entries) -> pd.DataFrame:
     empty = pd.DataFrame(columns=["date", "message", "flag", "category"])
     if not entries:
         return empty

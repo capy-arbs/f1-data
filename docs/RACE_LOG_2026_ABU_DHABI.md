@@ -36,7 +36,7 @@ format is 401 (bug 8), so these files are the source.
 |---|---|---|
 | `watch/2026-abu-dhabi/app_recording.txt` | Abu Dhabi race, raw SignalR, from ~lap 8 | Full: same format the recorder writes |
 | `watch/2026-abu-dhabi/watcher_recording.txt` | Same race, independent connection from 13:17 | Full; second copy |
-| `watch/archive/2026_Qatar_Grand_Prix_Race.txt` | Qatar race, raw SignalR (rescued from `/tmp`) | Full |
+| `watch/archive/2026_Qatar_Grand_Prix_Race.txt` | Qatar race, raw SignalR (rescued from `/tmp`), **laps 42-57 only**: the recorder started when the page was first opened (bug 4) | Full detail, partial race |
 | `watch/archive/2026_Hungarian_Grand_Prix_Race.txt` | Hungary race, raw SignalR, partial (92 KB) | Partial |
 | `watch/archive/fastf1cache-2026.tgz` | FastF1 parsed caches: GB, BEL (Q+R), HUN, ITA, BAH races, USA P2 | Processed tables only; would need re-synthesising into messages |
 | `tests/fixtures/signalr_p2_sample.txt` | P2 sample (in repo) | Short |

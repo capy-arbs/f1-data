@@ -9,8 +9,12 @@ Fixed, Removed.
 
 ## Unreleased
 
-Nothing yet. Offseason worklist from the 2026 Abu Dhabi GP is in
-`docs/RACE_LOG_2026_ABU_DHABI.md`.
+Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHABI.md`.
+
+### Added
+- Box-Box Live design preview (`live_web/`, not deployed): broadcast-style timing tower and
+  battle cards, rendered from real race snapshots frozen out of saved feed recordings
+  (`tools/extract_snapshots.py`, `live/view_model.py`).
 
 ## 2026-11-29
 

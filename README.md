@@ -167,3 +167,20 @@ pages/              16 Streamlit pages
 ## License
 
 Personal project, no warranty. F1, FORMULA 1, and related marks are trademarks of Formula One Licensing BV — this dashboard is unaffiliated with F1, the FIA, or any team.
+
+## Box-Box Live (in development)
+
+A push-based live race view is being built alongside the Streamlit app:
+`live/` (Python view model, later the server) and `live_web/` (Svelte frontend).
+Design preview against frozen race snapshots:
+
+```bash
+cd live_web && npm install && npm run dev      # http://localhost:5173
+npm run review                                 # screenshots + axe accessibility check
+```
+
+Regenerate snapshots from a saved recording:
+
+```bash
+python -m tools.extract_snapshots RECORDING --lap 11 --end --prefix NAME
+```

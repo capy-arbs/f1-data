@@ -1,0 +1,1535 @@
+{
+ "v": 1,
+ "feed_time": "2026-12-06T13:40:36.678000Z",
+ "session": {
+  "event": "Abu Dhabi Grand Prix",
+  "circuit": "Yas Marina Circuit",
+  "name": "Race",
+  "type": "Race",
+  "status": "Started",
+  "lap": {
+   "current": 25,
+   "total": 58
+  },
+  "track": {
+   "code": "green",
+   "label": "Track clear"
+  },
+  "clock": {
+   "remaining_s": 4973,
+   "running": true
+  }
+ },
+ "tower": [
+  {
+   "pos": 1,
+   "num": 81,
+   "tla": "PIA",
+   "name": "Oscar PIASTRI",
+   "team": "McLaren",
+   "colour": "#F47600",
+   "state": "running",
+   "grid": 5,
+   "pos_change": 4,
+   "gap_s": 0.0,
+   "gap_raw": "LAP 25",
+   "interval_s": null,
+   "interval_raw": "LAP 25",
+   "catching": false,
+   "laps": 24,
+   "pits": 0,
+   "last_lap": {
+    "t": 90.264,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 89.39099999999999,
+    "lap": 4,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.404,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 37.869,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 34.045,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 26,
+    "new": false
+   }
+  },
+  {
+   "pos": 2,
+   "num": 1,
+   "tla": "NOR",
+   "name": "Lando NORRIS",
+   "team": "McLaren",
+   "colour": "#F47600",
+   "state": "running",
+   "grid": 7,
+   "pos_change": 5,
+   "gap_s": 6.074,
+   "gap_raw": "+6.074",
+   "interval_s": 6.074,
+   "interval_raw": "+6.074",
+   "catching": true,
+   "laps": 24,
+   "pits": 0,
+   "last_lap": {
+    "t": 90.176,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 89.53,
+    "lap": 3,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.361,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 37.717,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 34.051,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 27,
+    "new": false
+   }
+  },
+  {
+   "pos": 3,
+   "num": 3,
+   "tla": "VER",
+   "name": "Max VERSTAPPEN",
+   "team": "Red Bull Racing",
+   "colour": "#4781D7",
+   "state": "running",
+   "grid": 4,
+   "pos_change": 1,
+   "gap_s": 9.768,
+   "gap_raw": "+9.768",
+   "interval_s": 3.718,
+   "interval_raw": "+3.718",
+   "catching": true,
+   "laps": 24,
+   "pits": 1,
+   "last_lap": {
+    "t": 89.669,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 88.836,
+    "lap": 16,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.361,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 37.667,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 33.651,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 10,
+    "new": true
+   }
+  },
+  {
+   "pos": 4,
+   "num": 12,
+   "tla": "ANT",
+   "name": "Kimi ANTONELLI",
+   "team": "Mercedes",
+   "colour": "#00D7B6",
+   "state": "running",
+   "grid": 2,
+   "pos_change": -2,
+   "gap_s": 11.523,
+   "gap_raw": "+11.523",
+   "interval_s": 1.753,
+   "interval_raw": "+1.753",
+   "catching": false,
+   "laps": 24,
+   "pits": 1,
+   "last_lap": {
+    "t": 89.494,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 88.85900000000001,
+    "lap": 17,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.33,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 37.365,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 33.862,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 9,
+    "new": true
+   }
+  },
+  {
+   "pos": 5,
+   "num": 6,
+   "tla": "HAD",
+   "name": "Isack HADJAR",
+   "team": "Red Bull Racing",
+   "colour": "#4781D7",
+   "state": "running",
+   "grid": 1,
+   "pos_change": -4,
+   "gap_s": 15.184,
+   "gap_raw": "+15.184",
+   "interval_s": 3.661,
+   "interval_raw": "+3.661",
+   "catching": false,
+   "laps": 24,
+   "pits": 1,
+   "last_lap": {
+    "t": 90.7,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 88.836,
+    "lap": 18,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.422,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 38.106,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 34.253,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 9,
+    "new": true
+   }
+  },
+  {
+   "pos": 6,
+   "num": 63,
+   "tla": "RUS",
+   "name": "George RUSSELL",
+   "team": "Mercedes",
+   "colour": "#00D7B6",
+   "state": "running",
+   "grid": 3,
+   "pos_change": -3,
+   "gap_s": 15.74,
+   "gap_raw": "+15.740",
+   "interval_s": 0.529,
+   "interval_raw": "+0.529",
+   "catching": false,
+   "laps": 24,
+   "pits": 1,
+   "last_lap": {
+    "t": 90.321,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 88.445,
+    "lap": 22,
+    "fastest": true
+   },
+   "sectors": [
+    {
+     "t": 18.338,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 37.417,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 34.606,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 5,
+    "new": true
+   }
+  },
+  {
+   "pos": 7,
+   "num": 44,
+   "tla": "HAM",
+   "name": "Lewis HAMILTON",
+   "team": "Ferrari",
+   "colour": "#ED1131",
+   "state": "running",
+   "grid": 6,
+   "pos_change": -1,
+   "gap_s": 19.537,
+   "gap_raw": "+19.537",
+   "interval_s": 3.797,
+   "interval_raw": "+3.797",
+   "catching": true,
+   "laps": 24,
+   "pits": 1,
+   "last_lap": {
+    "t": 89.801,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 88.711,
+    "lap": 18,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.569,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 37.624,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 33.727,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 8,
+    "new": true
+   }
+  },
+  {
+   "pos": 8,
+   "num": 16,
+   "tla": "LEC",
+   "name": "Charles LECLERC",
+   "team": "Ferrari",
+   "colour": "#ED1131",
+   "state": "running",
+   "grid": 8,
+   "pos_change": 0,
+   "gap_s": 33.595,
+   "gap_raw": "+33.595",
+   "interval_s": 14.075,
+   "interval_raw": "+14.075",
+   "catching": true,
+   "laps": 24,
+   "pits": 1,
+   "last_lap": {
+    "t": 89.132,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 89.132,
+    "lap": 24,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.248,
+     "flag": "personal",
+     "current": true
+    },
+    {
+     "t": 37.669,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 33.215,
+     "flag": null,
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 3,
+    "new": true
+   }
+  },
+  {
+   "pos": 9,
+   "num": 10,
+   "tla": "GAS",
+   "name": "Pierre GASLY",
+   "team": "Alpine",
+   "colour": "#00A1E8",
+   "state": "running",
+   "grid": 11,
+   "pos_change": 2,
+   "gap_s": 48.398,
+   "gap_raw": "+48.398",
+   "interval_s": 14.355,
+   "interval_raw": "+14.355",
+   "catching": false,
+   "laps": 23,
+   "pits": 1,
+   "last_lap": {
+    "t": 90.298,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 90.027,
+    "lap": 18,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.59,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 37.635,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 34.106,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 7,
+    "new": true
+   }
+  },
+  {
+   "pos": 10,
+   "num": 5,
+   "tla": "BOR",
+   "name": "Gabriel BORTOLETO",
+   "team": "Audi",
+   "colour": "#F50537",
+   "state": "running",
+   "grid": 16,
+   "pos_change": 6,
+   "gap_s": 53.78,
+   "gap_raw": "+53.780",
+   "interval_s": 5.466,
+   "interval_raw": "+5.466",
+   "catching": false,
+   "laps": 23,
+   "pits": 1,
+   "last_lap": {
+    "t": 91.035,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 90.351,
+    "lap": 17,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.51,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 38.301,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 34.12,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 8,
+    "new": true
+   }
+  },
+  {
+   "pos": 11,
+   "num": 87,
+   "tla": "BEA",
+   "name": "Oliver BEARMAN",
+   "team": "Haas F1 Team",
+   "colour": "#9C9FA2",
+   "state": "running",
+   "grid": 14,
+   "pos_change": 3,
+   "gap_s": 56.363,
+   "gap_raw": "+56.363",
+   "interval_s": 2.578,
+   "interval_raw": "+2.578",
+   "catching": true,
+   "laps": 23,
+   "pits": 1,
+   "last_lap": {
+    "t": 90.646,
+    "flag": "personal"
+   },
+   "best_lap": {
+    "t": 90.646,
+    "lap": 23,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.445,
+     "flag": "personal",
+     "current": true
+    },
+    {
+     "t": 37.852,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 34.423,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 2,
+    "new": true
+   }
+  },
+  {
+   "pos": 12,
+   "num": 30,
+   "tla": "LAW",
+   "name": "Liam LAWSON",
+   "team": "Racing Bulls",
+   "colour": "#6C98FF",
+   "state": "running",
+   "grid": 10,
+   "pos_change": -2,
+   "gap_s": 58.438,
+   "gap_raw": "+58.438",
+   "interval_s": 2.075,
+   "interval_raw": "+2.075",
+   "catching": false,
+   "laps": 23,
+   "pits": 1,
+   "last_lap": {
+    "t": 111.27600000000001,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 90.825,
+    "lap": 3,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.363,
+     "flag": "personal",
+     "current": true
+    },
+    {
+     "t": 37.28,
+     "flag": "personal",
+     "current": true
+    },
+    {
+     "t": 34.847,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 1,
+    "new": true
+   }
+  },
+  {
+   "pos": 13,
+   "num": 27,
+   "tla": "HUL",
+   "name": "Nico HULKENBERG",
+   "team": "Audi",
+   "colour": "#F50537",
+   "state": "running",
+   "grid": 12,
+   "pos_change": -1,
+   "gap_s": 58.928,
+   "gap_raw": "+58.928",
+   "interval_s": 0.49,
+   "interval_raw": "+0.490",
+   "catching": false,
+   "laps": 23,
+   "pits": 1,
+   "last_lap": {
+    "t": 91.725,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 90.628,
+    "lap": 3,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.332,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 38.26,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 35.388,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 3,
+    "new": true
+   }
+  },
+  {
+   "pos": 14,
+   "num": 51,
+   "tla": "CAM",
+   "name": "Rafael CAMARA",
+   "team": "Haas F1 Team",
+   "colour": "#9C9FA2",
+   "state": "running",
+   "grid": 18,
+   "pos_change": 4,
+   "gap_s": 59.828,
+   "gap_raw": "+59.828",
+   "interval_s": 0.913,
+   "interval_raw": "+0.913",
+   "catching": false,
+   "laps": 23,
+   "pits": 0,
+   "last_lap": {
+    "t": 93.301,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 90.837,
+    "lap": 4,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 19.251,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 38.298,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 36.119,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 23,
+    "new": true
+   }
+  },
+  {
+   "pos": 15,
+   "num": 43,
+   "tla": "COL",
+   "name": "Franco COLAPINTO",
+   "team": "Alpine",
+   "colour": "#00A1E8",
+   "state": "running",
+   "grid": 13,
+   "pos_change": -2,
+   "gap_s": 62.104,
+   "gap_raw": "+62.104",
+   "interval_s": 2.276,
+   "interval_raw": "+2.276",
+   "catching": true,
+   "laps": 23,
+   "pits": 1,
+   "last_lap": {
+    "t": 90.58,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 89.792,
+    "lap": 19,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.654,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 37.534,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 34.434,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "HARD",
+    "age": 9,
+    "new": true
+   }
+  },
+  {
+   "pos": 16,
+   "num": 55,
+   "tla": "SAI",
+   "name": "Carlos SAINZ",
+   "team": "Williams",
+   "colour": "#1868DB",
+   "state": "running",
+   "grid": 15,
+   "pos_change": -1,
+   "gap_s": 62.769,
+   "gap_raw": "+62.769",
+   "interval_s": 0.665,
+   "interval_raw": "+0.665",
+   "catching": false,
+   "laps": 23,
+   "pits": 1,
+   "last_lap": {
+    "t": 90.384,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 90.251,
+    "lap": 21,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.734,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 37.052,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 34.7,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 5,
+    "new": true
+   }
+  },
+  {
+   "pos": 17,
+   "num": 23,
+   "tla": "ALB",
+   "name": "Alexander ALBON",
+   "team": "Williams",
+   "colour": "#1868DB",
+   "state": "running",
+   "grid": 17,
+   "pos_change": 0,
+   "gap_s": 65.381,
+   "gap_raw": "+65.381",
+   "interval_s": 2.612,
+   "interval_raw": "+2.612",
+   "catching": false,
+   "laps": 23,
+   "pits": 1,
+   "last_lap": {
+    "t": 90.732,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 90.424,
+    "lap": 21,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.734,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 37.479,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 34.573,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 8,
+    "new": true
+   }
+  },
+  {
+   "pos": 18,
+   "num": 14,
+   "tla": "ALO",
+   "name": "Fernando ALONSO",
+   "team": "Aston Martin",
+   "colour": "#229971",
+   "state": "running",
+   "grid": 19,
+   "pos_change": 1,
+   "gap_s": 67.771,
+   "gap_raw": "+67.771",
+   "interval_s": 2.436,
+   "interval_raw": "+2.436",
+   "catching": false,
+   "laps": 23,
+   "pits": 1,
+   "last_lap": {
+    "t": 91.256,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 90.446,
+    "lap": 19,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.815,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 38.331,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 34.213,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 8,
+    "new": true
+   }
+  },
+  {
+   "pos": 19,
+   "num": 18,
+   "tla": "STR",
+   "name": "Lance STROLL",
+   "team": "Aston Martin",
+   "colour": "#229971",
+   "state": "running",
+   "grid": 20,
+   "pos_change": 1,
+   "gap_s": 88.006,
+   "gap_raw": "+88.006",
+   "interval_s": 20.503,
+   "interval_raw": "+20.503",
+   "catching": false,
+   "laps": 23,
+   "pits": 1,
+   "last_lap": {
+    "t": 95.58,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 90.815,
+    "lap": 3,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 44.973,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 38.904,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 37.525,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 0,
+    "new": true
+   }
+  },
+  {
+   "pos": 20,
+   "num": 11,
+   "tla": "PER",
+   "name": "Sergio PEREZ",
+   "team": "Cadillac",
+   "colour": "#909090",
+   "state": "lapped",
+   "grid": 22,
+   "pos_change": 2,
+   "gap_s": null,
+   "gap_raw": "1 L",
+   "interval_s": 20.489,
+   "interval_raw": "+20.489",
+   "catching": false,
+   "laps": 23,
+   "pits": 1,
+   "last_lap": {
+    "t": 92.48599999999999,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 91.082,
+    "lap": 19,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 18.724,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 37.838,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": 35.026,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 7,
+    "new": true
+   }
+  },
+  {
+   "pos": 21,
+   "num": 77,
+   "tla": "BOT",
+   "name": "Valtteri BOTTAS",
+   "team": "Cadillac",
+   "colour": "#909090",
+   "state": "pit",
+   "grid": 21,
+   "pos_change": 0,
+   "gap_s": 85.264,
+   "gap_raw": "+85.264",
+   "interval_s": null,
+   "interval_raw": "",
+   "catching": false,
+   "laps": 23,
+   "pits": 1,
+   "last_lap": {
+    "t": 96.38,
+    "flag": null
+   },
+   "best_lap": {
+    "t": 91.568,
+    "lap": 4,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": 19.175,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 38.826,
+     "flag": null,
+     "current": true
+    },
+    {
+     "t": 38.379,
+     "flag": null,
+     "current": true
+    }
+   ],
+   "tyre": {
+    "compound": "MEDIUM",
+    "age": 23,
+    "new": true
+   }
+  },
+  {
+   "pos": 22,
+   "num": 41,
+   "tla": "LIN",
+   "name": "Arvid LINDBLAD",
+   "team": "Racing Bulls",
+   "colour": "#6C98FF",
+   "state": "retired",
+   "grid": 9,
+   "pos_change": -13,
+   "gap_s": null,
+   "gap_raw": "",
+   "interval_s": null,
+   "interval_raw": "",
+   "catching": false,
+   "laps": null,
+   "pits": 0,
+   "last_lap": {
+    "t": null,
+    "flag": null
+   },
+   "best_lap": {
+    "t": null,
+    "lap": null,
+    "fastest": false
+   },
+   "sectors": [
+    {
+     "t": null,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": null,
+     "flag": null,
+     "current": false
+    },
+    {
+     "t": null,
+     "flag": null,
+     "current": false
+    }
+   ],
+   "tyre": {
+    "compound": "SOFT",
+    "age": 0,
+    "new": true
+   }
+  }
+ ],
+ "battles": [
+  {
+   "chaser": 1,
+   "target": 81,
+   "for_pos": 1,
+   "gap_s": 6.074,
+   "catching": true,
+   "pace_delta": null,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "No live gap data yet",
+   "verdict": "No live gap data yet",
+   "confidence": "unknown"
+  },
+  {
+   "chaser": 3,
+   "target": 1,
+   "for_pos": 2,
+   "gap_s": 3.718,
+   "catching": true,
+   "pace_delta": 0.7177999999999827,
+   "laps_to_catch": 6,
+   "on_lap": 30,
+   "eta": "ETA 6 laps",
+   "eta_detail": "on lap 30 \u00b7 ~8m 57s",
+   "verdict": "Catches NOR in ~6 laps (lap 30)",
+   "confidence": "high"
+  },
+  {
+   "chaser": 12,
+   "target": 3,
+   "for_pos": 3,
+   "gap_s": 1.753,
+   "catching": false,
+   "pace_delta": 0.05340000000001055,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "ANT can't close on current pace",
+   "verdict": "ANT can't close on current pace",
+   "confidence": "low"
+  },
+  {
+   "chaser": 6,
+   "target": 12,
+   "for_pos": 4,
+   "gap_s": 3.661,
+   "catching": false,
+   "pace_delta": -1.0044000000000182,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "HAD can't close on current pace",
+   "verdict": "HAD can't close on current pace",
+   "confidence": "high"
+  },
+  {
+   "chaser": 63,
+   "target": 6,
+   "for_pos": 5,
+   "gap_s": 0.529,
+   "catching": false,
+   "pace_delta": 1.5931081081080976,
+   "laps_to_catch": 1,
+   "on_lap": 25,
+   "eta": "ETA this lap",
+   "eta_detail": "on lap 25 \u00b7 ~1m 29s",
+   "verdict": "Within 1 second \u2014 overtake imminent",
+   "confidence": "high"
+  },
+  {
+   "chaser": 44,
+   "target": 63,
+   "for_pos": 6,
+   "gap_s": 3.797,
+   "catching": true,
+   "pace_delta": -0.8583081081080621,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "HAM can't close on current pace",
+   "verdict": "HAM can't close on current pace",
+   "confidence": "high"
+  },
+  {
+   "chaser": 16,
+   "target": 44,
+   "for_pos": 7,
+   "gap_s": 14.075,
+   "catching": true,
+   "pace_delta": 0.33953720930232123,
+   "laps_to_catch": 6,
+   "on_lap": 30,
+   "eta": "ETA 6 laps",
+   "eta_detail": "on lap 30 \u00b7 ~8m 57s",
+   "verdict": "Catches HAM in ~6 laps (lap 30)",
+   "confidence": "medium"
+  },
+  {
+   "chaser": 10,
+   "target": 16,
+   "for_pos": 8,
+   "gap_s": 14.355,
+   "catching": false,
+   "pace_delta": -0.5727372093023604,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "GAS can't close on current pace",
+   "verdict": "GAS can't close on current pace",
+   "confidence": "high"
+  },
+  {
+   "chaser": 5,
+   "target": 10,
+   "for_pos": 9,
+   "gap_s": 5.466,
+   "catching": false,
+   "pace_delta": -1.2031000000000063,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "BOR can't close on current pace",
+   "verdict": "BOR can't close on current pace",
+   "confidence": "high"
+  },
+  {
+   "chaser": 87,
+   "target": 5,
+   "for_pos": 10,
+   "gap_s": 2.578,
+   "catching": true,
+   "pace_delta": -0.07744594594593934,
+   "laps_to_catch": 9,
+   "on_lap": 33,
+   "eta": "ETA 9 laps",
+   "eta_detail": "on lap 33 \u00b7 ~13m 42s",
+   "verdict": "Catches BOR in ~9 laps (lap 33)",
+   "confidence": "medium"
+  },
+  {
+   "chaser": 30,
+   "target": 87,
+   "for_pos": 11,
+   "gap_s": 2.075,
+   "catching": false,
+   "pace_delta": -1.7890540540540627,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "LAW can't close on current pace",
+   "verdict": "LAW can't close on current pace",
+   "confidence": "high"
+  },
+  {
+   "chaser": 27,
+   "target": 30,
+   "for_pos": 12,
+   "gap_s": 0.49,
+   "catching": false,
+   "pace_delta": 1.5110465116279244,
+   "laps_to_catch": 1,
+   "on_lap": 25,
+   "eta": "ETA this lap",
+   "eta_detail": "on lap 25 \u00b7 ~1m 32s",
+   "verdict": "Within 1 second \u2014 overtake imminent",
+   "confidence": "high"
+  },
+  {
+   "chaser": 51,
+   "target": 27,
+   "for_pos": 13,
+   "gap_s": 0.913,
+   "catching": false,
+   "pace_delta": -1.709046511627946,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "CAM can't close on current pace",
+   "verdict": "CAM can't close on current pace",
+   "confidence": "high"
+  },
+  {
+   "chaser": 43,
+   "target": 51,
+   "for_pos": 14,
+   "gap_s": 2.276,
+   "catching": true,
+   "pace_delta": 2.4483000000000175,
+   "laps_to_catch": 1,
+   "on_lap": 25,
+   "eta": "ETA next lap",
+   "eta_detail": "on lap 25 \u00b7 ~1m 31s",
+   "verdict": "Catches CAM on the next lap",
+   "confidence": "high"
+  },
+  {
+   "chaser": 55,
+   "target": 43,
+   "for_pos": 15,
+   "gap_s": 0.665,
+   "catching": false,
+   "pace_delta": 1.811240540540581,
+   "laps_to_catch": 1,
+   "on_lap": 25,
+   "eta": "ETA this lap",
+   "eta_detail": "on lap 25 \u00b7 ~1m 29s",
+   "verdict": "Within 1 second \u2014 overtake imminent",
+   "confidence": "high"
+  },
+  {
+   "chaser": 23,
+   "target": 55,
+   "for_pos": 16,
+   "gap_s": 2.612,
+   "catching": false,
+   "pace_delta": -1.7237405405405894,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "ALB can't close on current pace",
+   "verdict": "ALB can't close on current pace",
+   "confidence": "high"
+  },
+  {
+   "chaser": 14,
+   "target": 23,
+   "for_pos": 17,
+   "gap_s": 2.436,
+   "catching": false,
+   "pace_delta": -0.48389999999999134,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "ALO can't close on current pace",
+   "verdict": "ALO can't close on current pace",
+   "confidence": "high"
+  },
+  {
+   "chaser": 18,
+   "target": 14,
+   "for_pos": 18,
+   "gap_s": 20.503,
+   "catching": false,
+   "pace_delta": -3.643900000000002,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "STR can't close on current pace",
+   "verdict": "STR can't close on current pace",
+   "confidence": "high"
+  },
+  {
+   "chaser": 11,
+   "target": 18,
+   "for_pos": 19,
+   "gap_s": 20.489,
+   "catching": false,
+   "pace_delta": null,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "No live gap data yet",
+   "verdict": "No live gap data yet",
+   "confidence": "unknown"
+  },
+  {
+   "chaser": 77,
+   "target": 11,
+   "for_pos": 20,
+   "gap_s": null,
+   "catching": false,
+   "pace_delta": null,
+   "laps_to_catch": null,
+   "on_lap": null,
+   "eta": "\u2014",
+   "eta_detail": "No live gap data yet",
+   "verdict": "No live gap data yet",
+   "confidence": "unknown"
+  }
+ ],
+ "race_control": [
+  {
+   "utc": "2026-12-06T13:40:33",
+   "lap": 25,
+   "category": "Other",
+   "flag": null,
+   "message": "TURN 7 INCIDENT INVOLVING CAR 6 (HAD) NOTED - LEAVING THE TRACK AND GAINING AN ADVANTAGE (17:39:21)"
+  },
+  {
+   "utc": "2026-12-06T13:39:51",
+   "lap": 24,
+   "category": "Flag",
+   "flag": "BLACK AND WHITE",
+   "message": "BLACK AND WHITE FLAG FOR CAR 23 (ALB) - TRACK LIMITS"
+  },
+  {
+   "utc": "2026-12-06T13:39:38",
+   "lap": 24,
+   "category": "Other",
+   "flag": null,
+   "message": "CAR 23 (ALB) TIME 1:30.732 DELETED - TRACK LIMITS AT TURN 4 LAP 23 17:38:12"
+  },
+  {
+   "utc": "2026-12-06T13:39:30",
+   "lap": 24,
+   "category": "Other",
+   "flag": null,
+   "message": "CAR 23 (ALB) TIME 1:30.732 DELETED - TRACK LIMITS AT TURN 1 LAP 23 17:38:04"
+  },
+  {
+   "utc": "2026-12-06T13:38:33",
+   "lap": 24,
+   "category": "Flag",
+   "flag": "BLUE",
+   "message": "WAVED BLUE FLAG FOR CAR 11 (PER) TIMED AT 17:38:33"
+  },
+  {
+   "utc": "2026-12-06T13:38:25",
+   "lap": 24,
+   "category": "Flag",
+   "flag": "BLUE",
+   "message": "WAVED BLUE FLAG FOR CAR 11 (PER) TIMED AT 17:38:25"
+  },
+  {
+   "utc": "2026-12-06T13:37:50",
+   "lap": 23,
+   "category": "Flag",
+   "flag": "BLUE",
+   "message": "WAVED BLUE FLAG FOR CAR 11 (PER) TIMED AT 17:37:50"
+  },
+  {
+   "utc": "2026-12-06T13:37:16",
+   "lap": 23,
+   "category": "Flag",
+   "flag": "BLUE",
+   "message": "WAVED BLUE FLAG FOR CAR 11 (PER) TIMED AT 17:37:16"
+  },
+  {
+   "utc": "2026-12-06T13:36:15",
+   "lap": 22,
+   "category": "Other",
+   "flag": null,
+   "message": "CAR 10 (GAS) TIME 1:30.215 DELETED - TRACK LIMITS AT TURN 1 LAP 21 17:34:47"
+  },
+  {
+   "utc": "2026-12-06T13:34:08",
+   "lap": 21,
+   "category": "Other",
+   "flag": null,
+   "message": "FIA STEWARDS: PENALTY SERVED - 5 SECOND TIME PENALTY FOR CAR 10 (GAS) (17:04:14)"
+  },
+  {
+   "utc": "2026-12-06T13:33:20",
+   "lap": 20,
+   "category": "Other",
+   "flag": null,
+   "message": "CAR 30 (LAW) TIME 1:31.331 DELETED - TRACK LIMITS AT TURN 1 LAP 19 17:31:30"
+  },
+  {
+   "utc": "2026-12-06T13:32:00",
+   "lap": 19,
+   "category": "Flag",
+   "flag": "BLUE",
+   "message": "WAVED BLUE FLAG FOR CAR 11 (PER) TIMED AT 17:31:59"
+  },
+  {
+   "utc": "2026-12-06T13:31:54",
+   "lap": 19,
+   "category": "Other",
+   "flag": null,
+   "message": "FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 18 (STR) - TRACK LIMITS"
+  },
+  {
+   "utc": "2026-12-06T13:31:47",
+   "lap": 19,
+   "category": "Other",
+   "flag": null,
+   "message": "FIA STEWARDS: INCIDENT INVOLVING CAR 18 (STR) UNDER INVESTIGATION - TRACK LIMITS"
+  },
+  {
+   "utc": "2026-12-06T13:31:41",
+   "lap": 19,
+   "category": "Other",
+   "flag": null,
+   "message": "CAR 18 (STR) TIME 1:33.429 DELETED - TRACK LIMITS AT TURN 1 LAP 18 17:30:12"
+  },
+  {
+   "utc": "2026-12-06T13:31:30",
+   "lap": 19,
+   "category": "Other",
+   "flag": null,
+   "message": "INCIDENT INVOLVING CAR 18 (STR) NOTED - TRACK LIMITS"
+  },
+  {
+   "utc": "2026-12-06T13:30:49",
+   "lap": 18,
+   "category": "Other",
+   "flag": null,
+   "message": "PIT LANE CLEAR"
+  },
+  {
+   "utc": "2026-12-06T13:30:47",
+   "lap": 18,
+   "category": "Other",
+   "flag": null,
+   "message": "MARSHALS ON TRACK AT PIT LANE"
+  },
+  {
+   "utc": "2026-12-06T13:30:39",
+   "lap": 18,
+   "category": "Other",
+   "flag": null,
+   "message": "YELLOW IN PIT LANE"
+  },
+  {
+   "utc": "2026-12-06T13:30:22",
+   "lap": 18,
+   "category": "Flag",
+   "flag": "BLACK AND WHITE",
+   "message": "BLACK AND WHITE FLAG FOR CAR 18 (STR) - TRACK LIMITS"
+  }
+ ],
+ "weather": {
+  "air_c": 25.8,
+  "track_c": 29.4,
+  "humidity_pct": 68.2,
+  "wind_ms": 0.6,
+  "wind_dir_deg": 128.0,
+  "rain": false
+ }
+}
