@@ -2,17 +2,15 @@
 # f1-dashboard-update.timer (which resolves fresh on every pull, with no
 # lockfile) can't silently pull a breaking major. Bump the caps deliberately
 # after testing a new major locally.
-# The Live Session page needs st.fragment(run_every=...), stable since 1.37.
-# Floor is 1.41 because that is the oldest release actually exercised against
-# the page (1.37's pinned pillow won't build on current Python).
-streamlit>=1.41.0,<2.0.0
+# The Live Session page embeds Box-Box Live with st.iframe, added in 1.56.
+streamlit>=1.56.0,<2.0.0
 plotly>=5.18.0,<7.0.0
 requests>=2.31.0,<3.0.0
 pandas>=2.1.0,<3.0.0
 numpy>=1.26.0,<3.0.0
 fastf1>=3.5.0,<4.0.0
 # Pulled in transitively by fastf1, but data/f1_signalr.py imports it directly
-# for the live SignalR websocket feed, so pin it explicitly.
+# for the live SignalR websocket client (live/sources.py), so pin it explicitly.
 signalrcore>=0.9.5,<1.1.0
 # Box-Box Live server (live/server.py). Pure Python, so no aarch64 wheel risk.
 starlette>=1.0.0,<2.0.0

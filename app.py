@@ -1,7 +1,5 @@
 """F1 Analytics Dashboard — entry point and navigation."""
 
-import os
-
 import streamlit as st
 
 from db.schema import init_db
@@ -153,17 +151,9 @@ st.plotly_chart = _plotly_chart_with_modebar
 # Each page is created once and used twice: once in the navigation dict
 # (which handles routing) and once via st.page_link in our custom sidebar.
 
-# Live Session is the default landing page — it's the marquee feature, and it
-# falls back to the most recent completed session when nothing is live, so it's
-# never empty. Covers any session type (practice, qualifying, sprint, race) so
-# there's something to look at on every day of a race weekend.
-# With BOXBOX_LIVE_URL set (the Pi's f1-dashboard.service, once the tunnel
-# routes /live/ to f1-live.service) the entry embeds Box-Box Live instead of
-# the old Streamlit page; unset, nothing changes.
-live_race_page = st.Page(
-    "pages/20_Live.py" if os.environ.get("BOXBOX_LIVE_URL") else "pages/14_Live_Race.py",
-    title="Live Session", default=True,
-)
+# Live Session is the default landing page: Box-Box Live (live/, its own
+# service) embedded by pages/20_Live.py.
+live_race_page = st.Page("pages/20_Live.py", title="Live Session", default=True)
 
 # Each tuple: (group_label, [page, ...])
 GROUPS: list[tuple[str, list[st.Page]]] = [

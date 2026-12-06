@@ -1,17 +1,16 @@
 """Live Session: Box-Box Live embedded in the site.
 
-The live view is its own app (``live/``, ``f1-live.service``), served at
-``BOXBOX_LIVE_URL``: ``/live/`` in production, a Cloudflare path rule on the
-same hostname, so the frame is same-origin. ``app.py`` routes the Live
-Session entry here only when that variable is set; otherwise the old
-Streamlit page (``pages/14_Live_Race.py``) still serves it.
+The live view is its own app (``live/``, ``f1-live.service``). In production
+it is at ``/live/`` on this hostname (a Cloudflare path rule), so the frame is
+same-origin. Locally, run ``python -m live.server --live <dir>`` and set
+``BOXBOX_LIVE_URL=http://localhost:8502/``.
 """
 
 import os
 
 import streamlit as st
 
-LIVE_URL = os.environ["BOXBOX_LIVE_URL"]
+LIVE_URL = os.environ.get("BOXBOX_LIVE_URL", "/live/")
 
 # The frame takes the whole content area, so the page doesn't scroll and the
 # live view scrolls inside its own frame (one scroll area, also on phones).

@@ -48,6 +48,7 @@ Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHAB
   jump on the Pi instead of up to seven, and opening a session shows a loading message
   instead of nothing.
 - The Live Session page now shows Box-Box Live, served at `/live/`.
+- The "results missing for recent races" warning moved from the Live page to Standings.
 
 ### Fixed
 - Box-Box Live's timing tower no longer cuts off its right-hand columns in mid-width windows
@@ -71,7 +72,12 @@ Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHAB
   (bug 10).
 - Live timestamp parsing (`_parse_ts`) no longer guesses the date format on every record.
   It was 95% of the cost of reading the feed: on the Pi, folding records went from 24.5 ms
-  to 0.9 ms per update. The Streamlit Live page uses the same parser.
+  to 0.9 ms per update.
+
+### Removed
+- The old Streamlit Live Session page and its in-process feed recorder. Box-Box Live replaces
+  it, including the stall it could not recover from quickly (a half-dead socket held up to
+  ~9 min of data; the new service reconnects after 45s of silence).
 
 ## 2026-11-29
 

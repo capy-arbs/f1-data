@@ -96,19 +96,17 @@ def _timing(lines):
     return [("2026-06-21T13:00:00.0Z", {"Lines": lines})]
 
 
-class TestGetClassification:
-    def test_retired_cars_sorted_to_back(self, monkeypatch):
+class TestClassification:
+    def test_retired_cars_sorted_to_back(self):
         # #16 holds a stale Position 2 (it was running 2nd when it stopped) — the
-        # whole point of get_classification is that it must NOT stay ahead of the
+        # whole point of the classification is that it must NOT stay ahead of the
         # cars still circulating.
         timing = _timing({
             "44": {"Position": "1", "NumberOfLaps": 10},
             "63": {"Position": "2", "NumberOfLaps": 10},
             "16": {"Position": "2", "NumberOfLaps": 5, "Retired": True},
         })
-        monkeypatch.setattr(flc, "_fetch_stream", lambda key, topic: timing)
-
-        df = flc.get_classification("2026|Spain|R").set_index("driver_number")
+        df = flc.classification_from_entries(timing).set_index("driver_number")
         assert df.loc[44, "position"] == 1
         assert df.loc[63, "position"] == 2
         assert df.loc[16, "position"] == 3
@@ -116,61 +114,49 @@ class TestGetClassification:
         assert df.loc[16, "status"] == "Retired"
         assert df.loc[44, "status"] == "Running"
 
-    def test_retired_cars_ordered_among_themselves_by_laps(self, monkeypatch):
+    def test_retired_cars_ordered_among_themselves_by_laps(self):
         timing = _timing({
             "44": {"Position": "1", "NumberOfLaps": 20},
             "16": {"Position": "5", "NumberOfLaps": 5, "Retired": True},
             "5": {"Position": "6", "NumberOfLaps": 8, "Stopped": True},
         })
-        monkeypatch.setattr(flc, "_fetch_stream", lambda key, topic: timing)
-
-        df = flc.get_classification("2026|Spain|R").set_index("driver_number")
+        df = flc.classification_from_entries(timing).set_index("driver_number")
         # Running car first; then the retiree that completed more laps (#5, 8 laps)
         # ahead of the one that completed fewer (#16, 5 laps).
         assert df.loc[44, "position"] == 1
         assert df.loc[5, "position"] == 2
         assert df.loc[16, "position"] == 3
 
-    def test_empty_feed_returns_empty_frame(self, monkeypatch):
-        monkeypatch.setattr(flc, "_fetch_stream", lambda key, topic: [])
-        df = flc.get_classification("2026|Spain|R")
+    def test_empty_feed_returns_empty_frame(self):
+        df = flc.classification_from_entries([])
         assert df.empty
         assert list(df.columns) == ["driver_number", "position", "status", "retired"]
 
 
 # -- LapCount ---------------------------------------------------------
 
-class TestGetLapCount:
+class TestLapCount:
     """Race distance drives the 'won't catch before the flag' verdict.
 
     Shapes here are copied from a real 2026 Hungarian GP recording: the
     snapshot carries CurrentLap + TotalLaps, deltas tick CurrentLap alone.
     """
 
-    def _patch(self, monkeypatch, entries):
-        monkeypatch.setattr(
-            flc, "_fetch_stream", lambda key, topic: entries
-        )
+    def test_reads_current_and_total_from_snapshot(self):
+        assert flc.lap_count_from_entries([("", {"CurrentLap": 67, "TotalLaps": 70, "_kf": True})]) == (67, 70)
 
-    def test_reads_current_and_total_from_snapshot(self, monkeypatch):
-        self._patch(monkeypatch, [("", {"CurrentLap": 67, "TotalLaps": 70, "_kf": True})])
-        assert flc.get_lap_count("k") == (67, 70)
-
-    def test_delta_advances_current_lap_keeping_total(self, monkeypatch):
-        self._patch(monkeypatch, [
+    def test_delta_advances_current_lap_keeping_total(self):
+        assert flc.lap_count_from_entries([
             ("", {"CurrentLap": 67, "TotalLaps": 70, "_kf": True}),
             ("2026-07-26T14:39:04.997Z", {"CurrentLap": 68}),
-        ])
-        assert flc.get_lap_count("k") == (68, 70)
+        ]) == (68, 70)
 
-    def test_no_entries_returns_none_pair(self, monkeypatch):
-        self._patch(monkeypatch, [])
-        assert flc.get_lap_count("k") == (None, None)
+    def test_no_entries_returns_none_pair(self):
+        assert flc.lap_count_from_entries([]) == (None, None)
 
-    def test_missing_total_still_yields_current(self, monkeypatch):
+    def test_missing_total_still_yields_current(self):
         # Practice/qualifying never send TotalLaps.
-        self._patch(monkeypatch, [("", {"CurrentLap": 12})])
-        assert flc.get_lap_count("k") == (12, None)
+        assert flc.lap_count_from_entries([("", {"CurrentLap": 12})]) == (12, None)
 
 
 class TestRetiredGaps:
