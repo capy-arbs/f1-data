@@ -63,6 +63,7 @@ laps) as a low-fidelity fallback.
 | 9 | Medium | Live gap parsing | Retired car's `GapToLeader` is cleared to `""`, which parses as 0.0 (the leader value), so a retired car looks tied with the leader |
 | 10 | Low | Time-to-Strike | Lapped cars get no prediction at all, though `IntervalToPositionAhead` is still numeric for them |
 | 12 | Low | Time-to-Strike | Keeps predicting after the chequered flag ("overtake imminent" at 14:37, race finished 14:31); no check on `SessionStatus: Finished` |
+| 13 | High | Recorder lifecycle | A recorder revived after the flag (still inside the 3h `_is_live_now` race window) truncates the full-race recording; both the app's and the watcher's files were overwritten |
 | 5 | Low | Logs | Journal flooded with `use_container_width` deprecation (removal date already passed) and NumPy generic-timedelta warning at `pages/14_Live_Race.py` `cutoff = latest_ts - pd.Timedelta(minutes=5)` |
 
 ### 11. Live tick cost still grows with session length (Qatar regression, second layer)
@@ -213,6 +214,22 @@ laps) as a low-fidelity fallback.
 - **Fix direction:** for adjacent pairs use `IntervalToPositionAhead` directly; for
   non-adjacent pairs, chain intervals down the order when gap-to-leader is NaN.
 
+### 13. Post-race recorder revival overwrites the race recording
+
+- **Seen:** by 15:38 UTC the app's `/tmp/f1_live/2026_Abu_Dhabi_Grand_Prix_Race.txt` was
+  103 KB (was 8.06 MB at 14:43), and the watcher's own file likewise (103 KB at 15:35).
+  The watcher's row counts dropped to 21 intervals, the signature of a fresh recording.
+- **Cause:** `_is_live_now` treats a Race as live for 3h from its start (until ~16:00 here),
+  so a page view after the flag calls `ensure_recording`. If the recorder thread has exited
+  (idle timeout after the feed goes quiet), a new `_Recorder` opens the file with
+  `filemode "w"` and truncates the race. The July "append starved the Pi" revert
+  (`1ef8eff`) is why it truncates.
+- **Saved by:** the 14:43 archive copies (`watch/2026-abu-dhabi/`, `~/Desktop/f1-recordings/`).
+- **Fix direction:** gate recording on `SessionStatus` (stop after `Finished`/`Finalised`,
+  never start once finished); write each recorder run to a new file (timestamped) instead
+  of truncating; move recording ownership to the Phase 4 `LiveSource`, which knows the
+  session lifecycle.
+
 ## Feature requests (from the user, during the race)
 
 | # | Request | Notes |
@@ -240,3 +257,4 @@ laps) as a low-fidelity fallback.
 | 14:29:39 | 58 | Final lap (`LapCount` 58) |
 | 14:31:08 | - | `SessionStatus: Finished`. Post-race: NOR Turn 6 incident (leaving the track, gaining an advantage) to be investigated after the race; Wednesday refresh catches any change |
 | 14:37 | - | Watcher still reporting live strike predictions after the flag (bug 12). Static archive still 401 for Index and the Abu Dhabi race stream |
+| 15:35-15:38 | - | Watcher's and app's recordings both overwritten by post-race recorder revival (bug 13); archives from 14:43 intact. Watcher stopped manually at ~15:40 |
