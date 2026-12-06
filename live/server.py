@@ -27,7 +27,7 @@ from dataclasses import asdict
 import uvicorn
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response, StreamingResponse
+from starlette.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -161,6 +161,15 @@ def create_app(source: Source, tick_s: float = 0.5) -> Starlette:
         routes += _replay_routes(manager)
     if os.path.isdir(DIST):
         routes.append(Mount("/", StaticFiles(directory=DIST, html=True)))
+    # The public route is a path rule on the shared Cloudflare tunnel
+    # (boxbox.playastrova.com/live/ -> here), which forwards the full path, so
+    # everything is also served under /live. The frontend uses relative URLs
+    # and works under either.
+    routes = [
+        Route("/live", lambda _: RedirectResponse("/live/", status_code=308)),
+        Mount("/live", routes=list(routes)),
+        *routes,
+    ]
 
     @contextlib.asynccontextmanager
     async def lifespan(_app):

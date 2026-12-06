@@ -93,8 +93,36 @@ Logs: `journalctl -u f1-live -f`. Between sessions the page shows the next sessi
 live on its own. A restart mid-session rebuilds state from that session's recording.
 
 Both apps record the feed during a session (two sockets) until the Streamlit Live page is
-retired. Recordings are never truncated, so they double as the offseason replay data:
-`python -m live.server --replay /var/lib/f1-live/recordings/<file>.txt`.
+retired. Recordings are never truncated, and the same directory is the in-app past-sessions
+list: any `*.txt` SignalR recording dropped in there (owned by `f1dash`) shows up under
+"Watch a past session". Each viewer gets their own replay (at most 4, closed after a minute
+unwatched, all paused while a session is live).
+
+## 8. Public route: Box-Box Live inside the site (needs approval, tunnel blip)
+Box-Box Live is served at `boxbox.playastrova.com/live/` by a **path rule on the shared
+tunnel**, and the site's Live Session entry embeds it. The server answers under both `/` and
+`/live/`, and the frontend uses relative URLs, so nothing else changes. The path rule must
+come **before** the hostname-only boxbox rule (first match wins):
+```yaml
+# /home/astrova/.cloudflared/config.yml
+  - hostname: boxbox.playastrova.com
+    path: ^/live(/.*)?$
+    service: http://localhost:8502
+  - hostname: boxbox.playastrova.com    # existing dashboard rule, unchanged
+    service: http://localhost:8501
+```
+```bash
+cloudflared tunnel ingress validate --config /home/astrova/.cloudflared/config.yml
+cloudflared tunnel ingress rule https://boxbox.playastrova.com/live/ --config /home/astrova/.cloudflared/config.yml
+systemctl restart astrova-tunnel        # ~5s blip for the game too: pick a quiet moment
+curl -s https://boxbox.playastrova.com/live/api/source
+```
+Then switch the Live Session entry to the embed (unset, the old Streamlit page serves it):
+```bash
+systemctl edit f1-dashboard     # [Service]  Environment=BOXBOX_LIVE_URL=/live/
+systemctl restart f1-dashboard
+```
+Rolling back is the reverse: remove the drop-in and restart f1-dashboard; the path rule can stay.
 
 ## Notes
 - No F1TV token needed — the free-token SignalR path (`lambda: ""` in `data/f1_signalr.py`) is unchanged.

@@ -19,6 +19,11 @@
 
   const date = (iso: string | null) =>
     iso ? new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)) : '';
+
+  // A recording that started late (the recorder joined mid-session) says so.
+  const meta = (r: RecordingInfo) =>
+    [date(r.start), r.first_lap && r.first_lap > 1 ? `laps ${r.first_lap} to ${r.last_lap} only` : '']
+      .filter(Boolean).join(' · ');
 </script>
 
 {#if reason}
@@ -29,9 +34,7 @@
       <li>
         <button type="button" onclick={() => onpick(r)}>
           <span class="name">{recordingLabel(r)}</span>
-          <span class="meta">
-            {date(r.start)}{#if r.first_lap && r.first_lap > 1} · laps {r.first_lap} to {r.last_lap} only{/if}
-          </span>
+          <span class="meta">{meta(r)}</span>
         </button>
       </li>
     {/each}

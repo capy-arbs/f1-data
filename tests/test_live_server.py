@@ -82,3 +82,14 @@ def test_strike_endpoint(source):
         assert body["chaser"]["num"] == order[5] and body["target"]["num"] == order[1]
         assert {"gap_s", "pace_delta", "eta", "verdict", "confidence", "notes"} <= body.keys()
         assert client.get("/api/strike?chaser=x").status_code == 400
+
+
+def test_served_under_live_prefix_too(source):
+    # The public route forwards /live/... unchanged (Cloudflare path rule).
+    with TestClient(create_app(source, tick_s=0.05)) as client:
+        assert client.get("/live", follow_redirects=False).headers["location"] == "/live/"
+        assert client.get("/live/api/source").json()["mode"] == "replay"
+        assert client.get("/api/source").status_code == 200
+        index = client.get("/live/")
+        if index.status_code == 200:            # dist present (always in the repo)
+            assert 'src="./assets/' in index.text

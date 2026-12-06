@@ -20,6 +20,8 @@ Fixed, Removed.
   and under "Watch a past session"), and each viewer gets their own replay with pause, speed
   and jump-to-lap, plus Time to Strike against it. `?replay=<recording>` links straight to
   one. Replays pause while a session is live.
+- The Live Session page can show Box-Box Live inside the site (full height, with an "Open Live
+  full screen" link) once it is served at `/live/`; until then the existing page stays.
 
 ### Fixed
 - Time-to-Strike notes said a target whose tyres fade faster makes the gap widen; it
