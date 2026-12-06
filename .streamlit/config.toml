@@ -1,15 +1,46 @@
 [theme]
-# Pitwall — broadcast-style dark theme. F1 red accent over deep black,
-# moderate-contrast surfaces, near-white type. Tuned to keep chart
-# fills (purple sectors, yellow flags, team colors) readable.
-primaryColor = "#E10600"
-backgroundColor = "#0A0B0F"
-secondaryBackgroundColor = "#15161D"
-textColor = "#F5F5F7"
-font = "sans serif"
+# Pitwall: the Box-Box design tokens (live_web/src/tokens.css). TOML can't read
+# CSS variables, so these are copies; tests/test_theme.py fails CI if they drift.
+base = "dark"
+primaryColor = "#e10600"
+backgroundColor = "#0a0b0f"
+secondaryBackgroundColor = "#15161d"
+textColor = "#f5f5f7"
+borderColor = "#2a2d38"
+baseRadius = "0.375rem"
+font = "Titillium Web, Segoe UI, system-ui, sans-serif"
+headingFont = "Titillium Web, Segoe UI, system-ui, sans-serif"
+codeFont = "JetBrains Mono, SFMono-Regular, ui-monospace, Menlo, monospace"
+
+# Self-hosted from static/fonts (OFL), the same files Box-Box Live bundles.
+[[theme.fontFaces]]
+family = "Titillium Web"
+url = "app/static/fonts/titillium-web-latin-400-normal.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "Titillium Web"
+url = "app/static/fonts/titillium-web-latin-600-normal.woff2"
+weight = 600
+[[theme.fontFaces]]
+family = "Titillium Web"
+url = "app/static/fonts/titillium-web-latin-700-normal.woff2"
+weight = 700
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono-latin-400-normal.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono-latin-600-normal.woff2"
+weight = 600
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono-latin-700-normal.woff2"
+weight = 700
 
 [server]
 headless = true
+enableStaticServing = true
 
 [client]
 showSidebarNavigation = true
