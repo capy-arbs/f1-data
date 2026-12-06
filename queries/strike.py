@@ -173,7 +173,11 @@ def _pace_and_deg(
     Dhabi 2026, bug 2). With enough laps pace is read off the fitted line at
     ``current_lap``.
     """
-    clean = _clean_laps(laps_df, driver_number, window=window, since_lap=since_lap)
+    return _fit(_clean_laps(laps_df, driver_number, window=window, since_lap=since_lap), current_lap)
+
+
+def _fit(clean: pd.DataFrame, current_lap: int) -> tuple[float | None, float | None]:
+    """``_pace_and_deg`` on laps already passed through ``_clean_laps``."""
     if len(clean) < MIN_PACE_LAPS:
         return None, None
     y = clean["lap_duration"].astype(float).values
@@ -206,9 +210,7 @@ def _laps_to_catch(
     return None
 
 
-def _consistency(laps_df: pd.DataFrame, driver_number: int, since_lap: int | None = None) -> float | None:
-    """Stdev of recent clean laps. Lower = more consistent = higher confidence."""
-    clean = _clean_laps(laps_df, driver_number, window=PACE_WINDOW, since_lap=since_lap)
+def _spread(clean: pd.DataFrame) -> float | None:
     if len(clean) < 3:
         return None
     return float(clean["lap_duration"].std(ddof=0))
@@ -401,10 +403,12 @@ def compute_strike(
     else:
         gap = _gap_between(intervals_df, chaser_number, target_number)
     current_lap = int(laps_df["lap_number"].max()) if not laps_df.empty else 0
-    chaser_since = _stint_start(stints_df, chaser_number)
-    target_since = _stint_start(stints_df, target_number)
-    chaser_pace, chaser_deg = _pace_and_deg(laps_df, chaser_number, current_lap, since_lap=chaser_since)
-    target_pace, target_deg = _pace_and_deg(laps_df, target_number, current_lap, since_lap=target_since)
+    # Each driver's clean current-stint laps, computed once and shared by the
+    # pace fit, the consistency check and the sample-size cap.
+    chaser_clean = _clean_laps(laps_df, chaser_number, since_lap=_stint_start(stints_df, chaser_number))
+    target_clean = _clean_laps(laps_df, target_number, since_lap=_stint_start(stints_df, target_number))
+    chaser_pace, chaser_deg = _fit(chaser_clean, current_lap)
+    target_pace, target_deg = _fit(target_clean, current_lap)
 
     result.gap_seconds = gap
     result.chaser_pace = chaser_pace
@@ -483,17 +487,14 @@ def compute_strike(
 
     confidence, why = _confidence_label(
         pace_delta=pace_delta,
-        chaser_consistency=_consistency(laps_df, chaser_number, chaser_since),
-        target_consistency=_consistency(laps_df, target_number, target_since),
+        chaser_consistency=_spread(chaser_clean),
+        target_consistency=_spread(target_clean),
         chaser_age=chaser_tire["tyre_age"],
         target_age=target_tire["tyre_age"],
         gap=gap,
         chaser_deg=chaser_deg,
         target_deg=target_deg,
-        sample_laps=min(
-            len(_clean_laps(laps_df, chaser_number, since_lap=chaser_since)),
-            len(_clean_laps(laps_df, target_number, since_lap=target_since)),
-        ),
+        sample_laps=min(len(chaser_clean), len(target_clean)),
     )
     result.confidence = confidence
     result.notes.extend(why)

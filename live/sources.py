@@ -207,7 +207,7 @@ class LiveSource:
       started when someone opened the page).
     - Archives every session to ``archive_dir/<session>.txt`` in append mode,
       so a reconnect or a restart adds to the recording instead of truncating
-      it (bug 13).
+      it (bug 13). A restart mid-session rebuilds state from that archive.
     - Reconnects a socket that has gone silent for ``SILENCE_S``, or whose
       thread died, while the session window is open.
 
@@ -270,8 +270,9 @@ class LiveSource:
             return
         if live != self.session:
             self._disconnect()
+            state = self._restore(live)
             with self._lock:
-                self.session, self.state = live, FeedState()
+                self.session, self.state = live, state
                 self.version += 1
         conn = self._conn
         if conn is not None and conn.thread.is_alive():
@@ -283,6 +284,18 @@ class LiveSource:
             self.reconnects += 1
         self._disconnect()
         self._connect(live)
+
+    def _restore(self, session: Session) -> FeedState:
+        """State rebuilt from the session's archive, if a previous process
+        recorded part of it. A reconnect's snapshot restores current timing
+        but not lap history, which Time-to-Strike's pace needs."""
+        state = FeedState()
+        path = self.archive_path(session)
+        if os.path.exists(path):
+            for r in load_records(path):
+                state.apply(r.topic, r.ts, r.data)
+            logger.info("restored %d records for %s from %s", state.records, session.key, path)
+        return state
 
     def _connect(self, session: Session) -> None:
         client = None

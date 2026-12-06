@@ -196,3 +196,15 @@ def test_feed_client_writes_fastf1_format(tmp_path):
         ("LapCount", "", {"CurrentLap": 1, "TotalLaps": 58}),
         ("LapCount", "2026-12-06T13:05:00.000Z", {"CurrentLap": 2}),
     ]
+
+
+def test_restart_mid_session_restores_lap_history(make):
+    first, _ = make(FP2.start + pd.Timedelta(minutes=5))
+    first.check()
+    _deliver(first)
+    laps = len(first.state.laps_df())
+    first.stop()
+
+    second, _ = make(FP2.start + pd.Timedelta(minutes=6))   # e.g. a deploy restarted the service
+    second.check()
+    assert len(second.state.laps_df()) == laps > 0

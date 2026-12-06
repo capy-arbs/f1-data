@@ -98,8 +98,31 @@ slope to -0.10..+0.25 s/lap (raised error), and never using a slope (recall fell
 | 3 | Fixed: confidence capped at low under 3 clean laps and medium under 5 |
 | 7 | Partly fixed: pace and slope come from the current stint only, so in-laps and old tyres drop out. Still open: pending stops are not modelled (a car that must still pit is predicted as if it won't) |
 
-Still open from this list: 4 and 13 (Phase 4, `LiveSource` owns the recorder), 5, 6 (gone by
-design in the live app, still present on the Streamlit page) and 8.
+Still open from this list: 5, 6 (gone by design in the live app, still present on the
+Streamlit page) and 8.
+
+### Phase 4 status (2026-12-06, branch `live-app/phase4-pi`)
+
+| Item | Status |
+|---|---|
+| Bug 4 | Fixed in the live app: `LiveSource` connects from the FastF1 schedule (10 min before each session), no page view needed |
+| Bug 13 | Fixed in the live app: one append-only recording per session in `/var/lib/f1-live/recordings/`; reconnects and restarts add to it, and a restart rebuilds state from it |
+| Half-dead socket | Watchdog reconnects after 45s of silence. Heartbeats arrive every 15s (max gap 17.3s, and no gap between any records over 15.1s, across this race) |
+| New finding | signalrcore 1.0's `stop()` closes the socket, then joins its receive thread. `close()` doesn't wake a blocked `recv()` on Linux, so a stopped client hangs until the server next sends. Likely part of the half-dead outage: the Streamlit recorder's idle-timeout path calls the same `stop()`. The live client shuts the socket down first, so a kill returns in <0.01s. Streamlit recorder unchanged |
+| Bug 11, other half | `_parse_ts` used `pd.to_datetime`, which guesses the format with dateutil per call: 95% of fold time, ~1.8 ms/record on the Pi. `pd.Timestamp` gives identical results on all 76,111 recorded stamps at 2.4 us. The Streamlit page shares this function, so it gets faster too (not yet measured live) |
+
+Pi 4 figures (this race replayed through `tools/bench_replay.py`, capped at one core, Nice 10):
+
+| | Phase 2 code | After fixes |
+|---|---|---|
+| Fold records, median per 0.5s tick | 24.5 ms | 0.9 ms |
+| View build, median | 20.3 ms | 15.0 ms |
+| View build, p95 | 137 ms | 92 ms |
+| Whole server at 1x with a viewer (systemd CPU accounting, 60s) | n/a | 8% of one core, 244 MB |
+
+The view-build gains come from `compute_strike` cleaning each driver's laps once, not 3 to 4
+times; classification built from the merged lines with no deep copy; and the driver table
+cached until DriverList changes.
 
 ### 11. Live tick cost still grows with session length (Qatar regression, second layer)
 
@@ -130,7 +153,7 @@ design in the live app, still present on the Streamlit page) and 8.
 - **Fixed in the live app (Phase 2):** `data/feed_state.py` folds each record once.
   `tools/bench_replay.py` on this race (x86): median build 3.0 ms in every 10-lap bucket from
   lap 10 to 58, p95 15.8 ms; spikes to ~190 ms on pit-stop ticks when many battle pairs
-  reshuffle. Pi figures pending (Phase 4). The Streamlit page itself still has the bug.
+  reshuffle. Pi figures: see Phase 4 status above. The Streamlit page itself still has the bug.
 - **Fix direction:** profile offline against `app_recording.txt` on the Pi's CPU; make shaping
   incremental (keep merged state and fold in only new entries) or compute once per tick
   and share across fetchers; add a tick-time budget test at full race length.

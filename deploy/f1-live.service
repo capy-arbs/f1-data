@@ -1,0 +1,34 @@
+[Unit]
+Description=Box-Box Live (push-based live timing)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=f1dash
+WorkingDirectory=/opt/f1-dashboard
+Environment=FASTF1_CACHE=/opt/f1-dashboard/.fastf1cache
+# Records whatever session the F1 schedule says is on track, appending each to
+# /var/lib/f1-live/recordings/<session>.txt, and serves the built frontend
+# (live_web/dist, committed) plus the SSE stream. Bound on all interfaces for
+# the tailnet (http://astrova-pi:8502). No public route until a tunnel
+# ingress rule is added; that tunnel is shared with astrova, so get explicit
+# approval first.
+ExecStart=/opt/f1-dashboard/.venv/bin/python -m live.server \
+    --live /var/lib/f1-live/recordings \
+    --host 0.0.0.0 --port 8502
+StateDirectory=f1-live
+Restart=on-failure
+RestartSec=5
+
+# --- Resource caps: the game always wins on the shared Pi 4 ---
+# Measured on this Pi (2026-12-06, Abu Dhabi race replayed at 1x with a viewer
+# connected): 8% of one core, ~240 MB. View build median 15 ms, p95 92 ms per
+# 0.5s tick. 50% leaves 6x headroom; a lap-completion spike or a mid-session
+# restart (state rebuilt from the recording, ~25s) just runs slower.
+CPUQuota=50%
+MemoryMax=600M
+Nice=5
+
+[Install]
+WantedBy=multi-user.target
