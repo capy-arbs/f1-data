@@ -9,6 +9,11 @@ Fixed, Removed.
 
 ## Unreleased
 
+### Changed
+- Box-Box Live replays open and jump between laps much faster: about half a second for a lap
+  jump on the Pi instead of up to seven, and opening a session shows a loading message
+  instead of nothing.
+
 ## 2026-12-06
 
 Offseason worklist from the 2026 Abu Dhabi GP is in `docs/RACE_LOG_2026_ABU_DHABI.md`.
