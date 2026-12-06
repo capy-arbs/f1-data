@@ -1,0 +1,242 @@
+# Race-day log: 2026 Abu Dhabi GP (season finale), 2026-12-06
+
+Live observation of the SignalR path and Time-to-Strike during the last race of the
+season. Written as it happens. Nothing here is fixed yet; this is the offseason worklist.
+
+## Setup
+
+| Item | Value |
+|---|---|
+| Deployed commit | `7103954` (includes the `ca501f1` tail-reader fix) |
+| App recording | `/tmp/f1_live/2026_Abu_Dhabi_Grand_Prix_Race.txt`, started 13:16:27 UTC |
+| Archived copies | `/opt/f1-dashboard/watch/2026-abu-dhabi/` on the Pi (survives reboot) |
+| Watcher | `f1-race-watch` transient unit, own recording in `/opt/f1-dashboard/watch/rec`, JSONL in `watch/watch.jsonl` |
+
+## Wrap-up (14:43 UTC)
+
+- Race finished 14:31:08. Feed and recorder stayed connected the whole race; no
+  stalled-but-alive socket this time (the open watchdog bug did not recur).
+- Final recordings: app 8.06 MB, watcher 7.91 MB, both ending in post-race heartbeats.
+  Mirrored to `~/Desktop/f1-recordings/` on the laptop.
+- Static archive still 401 after the flag, including this race's stream. Recheck Monday.
+- **Offseason priority order:** 11 (tick cost), 1 (leader gap), 6 (selection reset),
+  8 (archive 401 / FastF1 path), 7 + 2 + 3 (solver quality, together), 4 (recorder
+  auto-start), 9 + 10 (retired/lapped gaps), 12, 5; features F1, F2.
+- Not yet done offline: regenerate the strike matrix and the position-vs-gap comparison from
+  the recordings (stopped on the Pi at 14:06 for load); check the predicted catches
+  (RUS -> HAD, VER -> LEC, RUS -> ANT) against what happened.
+
+## Offseason replay data
+
+Goal: replay real feed data through the live pipeline in the offseason so the Live page
+can be exercised without a race. The archive that used to provide past sessions in feed
+format is 401 (bug 8), so these files are the source.
+
+| File (on the Pi) | Contents | Replay fidelity |
+|---|---|---|
+| `watch/2026-abu-dhabi/app_recording.txt` | Abu Dhabi race, raw SignalR, from ~lap 8 | Full: same format the recorder writes |
+| `watch/2026-abu-dhabi/watcher_recording.txt` | Same race, independent connection from 13:17 | Full; second copy |
+| `watch/archive/2026_Qatar_Grand_Prix_Race.txt` | Qatar race, raw SignalR (rescued from `/tmp`) | Full |
+| `watch/archive/2026_Hungarian_Grand_Prix_Race.txt` | Hungary race, raw SignalR, partial (92 KB) | Partial |
+| `watch/archive/fastf1cache-2026.tgz` | FastF1 parsed caches: GB, BEL (Q+R), HUN, ITA, BAH races, USA P2 | Processed tables only; would need re-synthesising into messages |
+| `tests/fixtures/signalr_p2_sample.txt` | P2 sample (in repo) | Short |
+
+Local mirror: `~/Desktop/f1-recordings/` (synced from the Pi every 5 min during the race).
+
+**Topics captured:** everything the free feed sends (TimingData, TimingAppData, TimingStats, DriverList, LapCount, TrackStatus, SessionStatus, RaceControlMessages, WeatherData, TopThree, TeamRadio, ...). `CarData.z` (telemetry) and `Position.z` (track map) are subscribed but never arrive without an F1TV token.
+
+Jolpica laps/pitstops can fill any race at per-lap granularity (no tyres, no intervals between
+laps) as a low-fidelity fallback.
+
+## Bugs
+
+| # | Severity | Area | Summary |
+|---|---|---|---|
+| 11 | **Critical** | Live page performance | Live fragment render time grows linearly with session time (10s -> 90s by lap 45); app pinned at 100% of a core. Qatar slowdown is back despite the tail-reader fix |
+| 1 | High | Live gap parsing | Leader's `GapToLeader` = `"LAP N"` parsed as NaN, so no Time-to-Strike for any pair involving P1 |
+| 2 | Medium | Time-to-Strike solver | Degradation slopes fitted on ~3 laps extrapolate into impossible catches |
+| 3 | Medium | Time-to-Strike confidence | Confidence ignores sample size ("high" on 3 laps) |
+| 4 | Medium | Recorder lifecycle | Recorder only starts on first page view, so laps before the first visitor are never recorded |
+| 6 | High | Time-to-Strike UI | Chaser/target selection resets to P2 -> P1 whenever either picked driver changes position |
+| 7 | Medium | Time-to-Strike solver | Pace/deg window spans pit stops; in-laps unflagged; pending stops not modelled |
+| 8 | High (unconfirmed scope) | Static archive / FastF1 | `livetiming.formula1.com/static/*` returns 401 (CloudFront function) for 2025 and 2026, so FastF1 and the static-archive fallback cannot load |
+| 9 | Medium | Live gap parsing | Retired car's `GapToLeader` is cleared to `""`, which parses as 0.0 (the leader value), so a retired car looks tied with the leader |
+| 10 | Low | Time-to-Strike | Lapped cars get no prediction at all, though `IntervalToPositionAhead` is still numeric for them |
+| 12 | Low | Time-to-Strike | Keeps predicting after the chequered flag ("overtake imminent" at 14:37, race finished 14:31); no check on `SessionStatus: Finished` |
+| 5 | Low | Logs | Journal flooded with `use_container_width` deprecation (removal date already passed) and NumPy generic-timedelta warning at `pages/14_Live_Race.py` `cutoff = latest_ts - pd.Timedelta(minutes=5)` |
+
+### 11. Live tick cost still grows with session length (Qatar regression, second layer)
+
+- **Measured** from the journal: time between successive renders of `pages/14_Live_Race.py`
+  (one NumPy timedelta warning per render, at the `cutoff = latest_ts - ...` line):
+
+| UTC bucket | Renders | Median gap | Max gap |
+|---|---|---|---|
+| 13:10 | 18 | 10s | 12s |
+| 13:20 | 25 | 29s | 33s |
+| 13:30 | 19 | 33s | 36s |
+| 13:40 | 13 | 46s | 51s |
+| 13:50 | 10 | 63s | 68s |
+| 14:00 | 8 | 73s | 89s |
+| 14:10 | 1 | 90s | 90s |
+
+- `streamlit` process at **101% of one core** over a 20s sample at 14:11 (Pi 4; the unit is
+  capped at `CPUQuota=200%`). Two connections on :8501.
+- The race watcher (separate process, same `data.live` code, 50% CPU cap) shows the same
+  shape: its 60s loop stretched to 2:39 -> 3:44 per iteration between 13:46 and 14:08.
+- **This is the user's "constantly dark refreshing screen"**: once a render outruns the 10s
+  `st.fragment` interval the page sits permanently in Streamlit's stale/dimmed state.
+- **Likely cause (unverified):** `ca501f1` made *reading* the recording incremental, but the
+  shaping layer in `data/f1_live_client.py` (deep-merging every TimingData delta into
+  per-driver state, then building DataFrames) still walks all entries on every call, and
+  each tick calls ~11 fetchers. ~13k TimingData records by lap 30. The 11-29 x86 benchmark
+  (0.32s at 90 min) does not transfer to the Pi.
+- **Fix direction:** profile offline against `app_recording.txt` on the Pi's CPU; make shaping
+  incremental (keep merged state and fold in only new entries) or compute once per tick
+  and share across fetchers; add a tick-time budget test at full race length.
+
+### 1. Leader gap is `"LAP N"`, parsed as lapped (NaN)
+
+- **Seen:** 13:19 UTC, lap 11. All 41 pairs that include the leader (ANT, #12) return
+  "No live gap data yet". The page's default pair is P2 chasing P1, so the default
+  Time-to-Strike view is empty for the whole race.
+- **Evidence:** the recording has `'12': {'GapToLeader': 'LAP 10'}`, `'LAP 11'`, `'LAP 12'`.
+  `data/f1_live_client.py::_parse_gap` treats any string containing `LAP` as lapped.
+- **Test encodes the bug:** `tests/test_live_client.py` asserts `"LAP 1"` -> NaN.
+- **This is the root cause** of the long-standing "P2-P1 pair often has no computable gap"
+  note in `CLAUDE.md`. It is not a feed gap.
+- **Fix direction:** `"LAP N"` (no `+`, no trailing `L`/`LAPS`) -> 0.0. Lapped forms
+  (`1L`, `1 L`, `+1 LAP`, `+2 LAPS`) stay NaN. Check the interval column too.
+
+### 2. Short-window degradation slopes produce impossible catches
+
+- **Seen:** lap 11, with 3 laps of lap-time history per driver (laps 8-10).
+
+| Pair | Gap | Current pace | Prediction | Confidence |
+|---|---|---|---|---|
+| STR -> LEC | 20.9s | 1.32 s/lap slower | catches in 13 laps | medium |
+| LAW -> PIA | 21.4s | 1.27 s/lap slower | catches in 29 laps | high |
+| HUL -> GAS | 7.4s | 0.34 s/lap slower | catches in 48 laps | medium |
+
+- **Cause:** STR's fitted deg slope is -0.28 s/lap (tyres "getting faster", really fuel burn
+  and noise) against LEC's +0.16. Projected 30+ laps that divergence becomes a catch.
+- **Fix direction:** minimum lap count before using a slope; clamp slopes to a plausible
+  range; correct for fuel burn; exclude in/out laps and laps under SC/VSC.
+- Adjacent pairs looked sane (RUS -> HAD 0.41s, 3 laps; BOR -> BEA 0.68s, 3 laps).
+- **Recheck later in the race** once more laps exist (see Timeline).
+
+### 3. Confidence does not reflect sample size
+
+- LAW -> PIA rated "high" from 3 laps of data. Confidence should be capped by the number
+  of clean laps in the window.
+
+### 4. Recorder starts only on the first page view
+
+- `ensure_recording` is called from page fetchers, so nothing records until someone opens
+  the Live page. Today the first view was 13:16:27, about lap 8. The snapshot restores
+  current state, but lap-time history before that is lost, which feeds bug 2.
+- **Fix direction:** start the recorder from a timer or the app process at session start,
+  not on demand.
+
+### 5. Log noise
+
+- Every rerun logs several `use_container_width` deprecation blocks (Streamlit's removal date,
+  2025-12-31, has passed, so this will break on a future Streamlit bump) plus the NumPy
+  generic-timedelta `DeprecationWarning`. Real errors are hard to spot in the journal.
+
+### 6. Time-to-Strike selection resets on position change
+
+- **Seen:** ~13:25 UTC, reported live by the user ("randomly reset").
+- **Cause:** option labels embed the live position (`f"P{position}: {acronym}"`) and Streamlit
+  keeps the selection by label. An overtake or pit stop renames the option, the stored
+  value no longer exists, and the selectbox falls back to the default index (P2 chasing P1).
+  Lands on the bug-1 pair, so it looks like the widget wiped itself.
+- **Second trigger:** widget keys are `strike_chaser_{default_chaser_idx}` /
+  `strike_target_{default_target_idx}`, so a standings-row click changes the key and
+  creates a fresh widget, dropping the user's pick.
+- **Fix direction:** options keyed by driver number (stable), position shown via
+  `format_func`; fixed widget keys; apply the row-click default by writing to
+  `st.session_state` once, not by changing the key.
+
+### 7. Pit stops corrupt the pace/degradation fit
+
+- `queries/strike.py::_clean_laps` takes the last `PACE_WINDOW` (5) laps, dropping only
+  `is_pit_out_lap` rows and laps slower than `OUTLIER_FACTOR` (1.05) x median. It is not
+  restricted to the current stint.
+- **Mixed-stint fit:** for ~5 laps after a stop the window holds old- and new-tyre laps;
+  fresh rubber is faster, so the fitted slope goes negative. Seen: LAW, tyre age 0,
+  slope -0.06 s/lap at lap 11. Feeds the impossible catches in bug 2.
+- **In-laps:** the live client only sets `is_pit_out_lap` (from `PitOut`); there is no
+  in-lap flag, so an in-lap under +5% (~4.5s here) passes the outlier filter.
+- **Pending stops:** a chaser that has stopped vs a target that hasn't gets no pit-loss
+  adjustment, so the verdict compares strategies, not a chase.
+- **Fix direction:** restrict the window to the current stint (stint boundaries already
+  exist in `_stint_boundaries`); flag in-laps (lap before `PitOut`, or `InPit`); fall back
+  to the pre-stop pace for the first laps of a new stint with low confidence; optionally
+  mark "strategy offset" when stop counts differ.
+
+### 8. F1 static archive returns 401
+
+- **Seen:** 13:40 UTC, during the race, from both this laptop and the Pi:
+  `static/2026/Index.json`, `static/2025/Index.json` and the Qatar 2026 `TimingData.jsonStream`
+  all return 401. `x-cache: FunctionGeneratedResponse from cloudfront`, so it is a deliberate
+  edge rule, not an outage.
+- **Impact:** timing sources 2 (static archive) and 3 (FastF1 `session.load()`) both read
+  this archive. FastF1 3.8.3: "Failed to load timing data", `session.laps` unavailable.
+  After this race ends, the Live page has nothing to fall back to once the SignalR
+  recording goes stale.
+- **Unknown:** whether it is permanent (like the SignalR feed moving behind F1TV auth) or
+  only while a session is live. **Recheck after the race and again on Monday.** No 401s in
+  the app journal since 2026-11-01, but the app may simply not have hit the archive.
+- **Workaround for historical laps:** Jolpica `/{season}/{round}/laps/` and `/pitstops/` work
+  (Qatar 2026: 1139 timing rows, 41 stops). Lap time + position per driver per lap; no tyre
+  compound, sectors or track status.
+
+### 9. Retired car's empty gap parses as the leader's 0.0
+
+- **Seen:** BOT (#77) pitted 13:39:47 (`InPit`, `Status 80`), then at 13:41:50 the feed sent
+  `GapToLeader: ''` followed 0.2s later by `Retired: True, Stopped: True, Status: 92`.
+- `_parse_gap("")` -> 0.0 by design (the leader convention), so BOT's latest gap is 0.0,
+  identical to a leader. Any gap arithmetic against BOT is nonsense, and anything sorting by
+  gap puts a retired car at the front.
+- Combined with bug 1, the leader is the one car *without* 0.0 and a retired car is the one
+  *with* it: the convention is inverted in practice.
+- **Fix direction:** honour `Retired`/`Stopped` from TimingData (drop or NaN those rows);
+  with bug 1 fixed, decide what `""` means from context (leader vs cleared) rather than
+  a blanket 0.0.
+
+### 10. Lapped cars excluded from Time-to-Strike entirely
+
+- PER (#11): `GapToLeader: '1 L'` (NaN, correct) but `IntervalToPositionAhead: '+29.026'`.
+  The interval to the car ahead is still a real number, yet every pair involving PER returns
+  "No live gap data yet". Lapped cars fighting each other near the back get nothing.
+- **Fix direction:** for adjacent pairs use `IntervalToPositionAhead` directly; for
+  non-adjacent pairs, chain intervals down the order when gap-to-leader is NaN.
+
+## Feature requests (from the user, during the race)
+
+| # | Request | Notes |
+|---|---|---|
+| F1 | Header shows **"Lap X / Y"** instead of "Current Lap" | Header metric in `pages/14_Live_Race.py` uses `laps["lap_number"].max()`, which is the last *completed* lap (one behind the leader's current lap) and has no total. `get_lap_count(session_key)` already returns `(current, total)` from the feed's `LapCount` topic and is fetched for Time-to-Strike in the same render; use it, fall back to the laps max when `LapCount` is absent (FastF1 path). Non-race sessions have no total: show the lap alone |
+| F2 | Live page updates smoothly (cards move, no dimmed refresh) | See the discussion around bug 11: hide Streamlit's stale fade (quick), custom component, or a separate push-based live page (recommended) |
+
+## Timeline
+
+| UTC | Lap | Note |
+|---|---|---|
+| 13:16:27 | ~8 | App recorder starts (first Live page view), connected 13:16:28 |
+| 13:17:49 | ~9 | Watcher started |
+| 13:19 | 11 | Bugs 1-3 found from a full chaser/target matrix against a copy of the app recording |
+| ~13:25 | ~14 | User sees Time-to-Strike selection reset (bug 6) |
+| ~13:28 | ~16 | Pit-stop handling in the solver reviewed after the reset report (bug 7) |
+| 13:28 | ~18 | Pit window open (stints 23 -> 30). LEC -> HAM: 5.3s gap, "catches in ~3 laps" (~1.8 s/lap closing), suspect fresh-vs-old tyre fit (bug 7); recheck in matrix log |
+| 13:32 | 19 | Matrix: no-gap pairs 82 -> 120. Explained: PIA now leads (`LAP 21`, bug 1 moves with the leader) and PER has no comparable gap (lapped/NaN, expected). The 13:32 position topic still showed RUS P1 mid-stop; by 13:34 it matched the timing order (known position-lags-intervals quirk, transient) |
+| 13:40 | ~23 | F1 static archive returns 401 for all years (bug 8); Jolpica laps work |
+| 13:43 | ~24 | Matrix: one pair where position order and gap disagree (REVERSED but positive gap, scored high confidence); one ahead-pair with gap but no pace. Likely position-topic lag around a stop; data in `strike_matrix.log` for offseason |
+| 13:41:50 | ~25 | BOT retires; gap cleared to `''` -> 0.0 (bug 9) |
+| 13:55 | ~32 | Matrix: no-gap pairs 120 -> 156; PER lapped (`1 L`) with numeric interval (bug 10), BOT retired (bug 9) |
+| 14:06 | ~40 | Matrix: 8 pairs where position order and gap order disagree, during the second pit wave. A position-vs-gap check timed out (full-file parse in a fresh process, ~6 MB, ran past 90s at 100% of one core). On-Pi matrix snapshots stopped to keep load off the shared Pi; regenerate offline from the recordings |
+| 14:11 | ~45 | Live page render interval measured at 90s (bug 11); app at 101% of a core; watcher loop also slowing |
+| 14:29:39 | 58 | Final lap (`LapCount` 58) |
+| 14:31:08 | - | `SessionStatus: Finished`. Post-race: NOR Turn 6 incident (leaving the track, gaining an advantage) to be investigated after the race; Wednesday refresh catches any change |
+| 14:37 | - | Watcher still reporting live strike predictions after the flag (bug 12). Static archive still 401 for Index and the Abu Dhabi race stream |

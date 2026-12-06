@@ -1,0 +1,120 @@
+# Changelog
+
+Notable changes to Box-Box, newest first. Every push to `main` deploys (the Pi pulls within
+about 30 minutes), so entries are grouped by date rather than version number. Data-only
+refreshes from the Monday/Wednesday bot are not listed.
+
+Sections follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): Added, Changed,
+Fixed, Removed.
+
+## Unreleased
+
+Nothing yet. Offseason worklist from the 2026 Abu Dhabi GP is in
+`docs/RACE_LOG_2026_ABU_DHABI.md`.
+
+## 2026-11-29
+
+### Fixed
+- Live Session: the page no longer slows down as a session goes on. The SignalR recording
+  is now read incrementally instead of re-parsed from the start on every refresh, which had
+  stopped Time-to-Strike rendering mid-race. (`ca501f1`)
+
+## 2026-09-06
+
+### Changed
+- Live Session refreshes through `st.fragment` instead of a blocking sleep. (`71b790f`)
+
+### Fixed
+- Live gaps no longer freeze at the value from connect time. (`48ad8ab`)
+
+## 2026-07-26
+
+### Changed
+- Time-to-Strike headline shows an ETA. (`e2f9b46`)
+- Race distance is read from the feed's LapCount topic, so "won't catch before the flag"
+  checks now work. (`1bcec3f`)
+
+### Fixed
+- Restored the four-column strike metric row. (`bca532d`)
+- Recordings truncate on start again; appending starved the Pi. (`1ef8eff`)
+
+## 2026-07-21
+
+### Added
+- CI: ruff and pytest on every push and pull request. (`a1bded3`)
+
+### Fixed
+- Corrected First Grand Prix facts for two circuits. (`5d7f448`)
+
+## 2026-07-08
+
+### Changed
+- Self-hosted on the Raspberry Pi at boxbox.playastrova.com; Streamlit Cloud retired
+  because it blocks the live websocket. (`e811a5c`, `c40096e`)
+
+## 2026-07-07
+
+### Changed
+- Circuit Explorer all-time stats come from a complete 1950-onward winners archive instead
+  of the loaded seasons. (`324421c`)
+
+## 2026-07-04
+
+### Fixed
+- Live page only classifies DNFs in race sessions. (`436bab3`)
+
+## 2026-06-28
+
+### Added
+- Live recorder status shown on the page for diagnosing the feed. (`64d09bb`)
+
+### Fixed
+- Live page recognises the feed's warming-up state. (`a611608`)
+
+## 2026-06-26
+
+### Added
+- Live SignalR feed for sessions on track now; the static archive is not served during a
+  session. (`ac85c32`)
+
+### Fixed
+- Live driver list is not cached while the feed warms up. (`f213616`)
+
+## 2026-06-23
+
+### Added
+- ruff and pytest gate; dependencies pinned. (`cc8fcc1`)
+
+### Changed
+- Live Session page: session-aware naming, DNF classification, feed diagnostics. (`ad96c3f`)
+- What-If and Sprint Analysis moved into the queries/charts layers. (`6ecd837`)
+
+### Fixed
+- Loader staleness check uses UTC. (`cc8fcc1`)
+
+## 2026-05-25 and earlier
+
+### Added
+- Direct F1 live timing client for race data. (`108b480`)
+- Live session detection with auto-refresh during a race. (`c9c5cb2`)
+- Live Race quality features. (`5988221`)
+- Tyre-degradation-aware Time-to-Strike. (`cbd593d`)
+
+### Changed
+- Live data moved from OpenF1 to FastF1. (`dfd25ed`)
+- Standings split into a styled display and a click-to-fill selector. (`894c475`)
+- Tyre strategy chart sorted by finishing position. (`5049dbc`)
+- Driver Profiles and Head-to-Head pages de-duplicated. (`990cd67`)
+- Data refresh moved off the top of the hour (06:13 UTC). (`b784326`)
+
+### Fixed
+- Jolpica pagination cap: seasons 2022-2025 had only 5-6 rounds of results; backfilled.
+  (`990cd67`)
+- Points progression no longer double-counts (cumulative standings were summed again).
+  (`9e2f216`)
+- Live session detection estimates duration from session type. (`6b697da`)
+- Sector colour styling, tyre data parsing, sidebar crash on Streamlit 1.57+. (`1b22ebf`,
+  `02fcd4b`, `76ab8b2`)
+
+### Removed
+- GOAT, DNF Analysis, Trivia and Prediction Tracker pages. (`2e056d6`)
