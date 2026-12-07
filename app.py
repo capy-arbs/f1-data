@@ -194,9 +194,6 @@ GROUPS: list[tuple[str, list[st.Page]]] = [
         st.Page("pages/15_Pit_Stop_Records.py", title="Pit Stop Records"),
         st.Page("pages/17_Lap_Time_Evolution.py", title="Lap Time Evolution"),
     ]),
-    ("Settings", [
-        st.Page("pages/0_Load_Data.py", title="Load Data"),
-    ]),
 ]
 
 # Flatten for st.navigation — it just needs the registry, position="hidden"

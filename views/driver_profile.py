@@ -5,13 +5,12 @@ import streamlit as st
 
 from config import COLOR_ACCENT, PLOTLY_TEMPLATE
 from db.connection import get_db
+from labels import POINTS_SCORED_NOTE
 from queries.drivers import (
     get_career_stats,
-    get_driver_seasons,
     get_season_stats,
     get_season_supplements,
 )
-from queries.standings import get_available_seasons
 
 
 def render(drivers, title: str, caption: str) -> None:
@@ -19,7 +18,7 @@ def render(drivers, title: str, caption: str) -> None:
     st.caption(caption)
 
     if not drivers:
-        st.warning("No data loaded. Head to **Load Data** first.")
+        st.warning("No data in the database.")
         st.stop()
 
     driver_options = {f"{d['given_name']} {d['family_name']}": d["driver_id"] for d in drivers}
@@ -56,15 +55,6 @@ def render(drivers, title: str, caption: str) -> None:
                f"DOB: {driver_info.get('date_of_birth', 'N/A')} | "
                f"Number: {driver_info.get('number', 'N/A')}")
 
-    driver_seasons = get_driver_seasons(driver_id)
-    loaded_seasons = get_available_seasons()
-    if driver_seasons and loaded_seasons:
-        if min(driver_seasons) == min(loaded_seasons):
-            st.warning(
-                f"Stats below only cover loaded seasons ({min(loaded_seasons)}–{max(loaded_seasons)}). "
-                f"This driver's career may extend further back — load more historical seasons for complete data."
-            )
-
     stats = get_career_stats(driver_id)
     if stats:
         cols = st.columns(7)
@@ -74,11 +64,12 @@ def render(drivers, title: str, caption: str) -> None:
             ("Wins", stats.get("wins", 0)),
             ("Podiums", stats.get("podiums", 0)),
             ("Poles", stats.get("poles", 0)),
-            ("Points", f"{stats.get('total_points', 0):.0f}"),
+            ("Points scored", f"{stats.get('total_points', 0):g}"),
             ("DNFs", stats.get("dnfs", 0)),
         ]
         for col, (label, val) in zip(cols, metrics):
             col.metric(label, val)
+        st.caption(POINTS_SCORED_NOTE)
 
     if teams:
         st.subheader("Teams")

@@ -57,14 +57,21 @@ def get_race_calendar(season: int) -> pd.DataFrame:
             """
             SELECT r.round, r.race_name, r.date, r.time,
                    ci.name as circuit, ci.locality, ci.country,
-                   d.given_name || ' ' || d.family_name as winner,
-                   d.code as winner_code,
-                   c.name as winning_team
+                   w.winner, w.winner_code, w.winning_team
             FROM races r
             JOIN circuits ci ON r.circuit_id = ci.circuit_id
-            LEFT JOIN results res ON r.race_id = res.race_id AND res.position = 1
-            LEFT JOIN drivers d ON res.driver_id = d.driver_id
-            LEFT JOIN constructors c ON res.constructor_id = c.constructor_id
+            -- A shared car (1950s) has two winners: one row, both names.
+            LEFT JOIN (
+                SELECT res.race_id,
+                       GROUP_CONCAT(d.given_name || ' ' || d.family_name, ' / ') AS winner,
+                       GROUP_CONCAT(d.code, ' / ') AS winner_code,
+                       MIN(c.name) AS winning_team
+                FROM results res
+                JOIN drivers d ON res.driver_id = d.driver_id
+                JOIN constructors c ON res.constructor_id = c.constructor_id
+                WHERE res.position = 1
+                GROUP BY res.race_id
+            ) w ON w.race_id = r.race_id
             WHERE r.season = ?
             ORDER BY r.round
             """,

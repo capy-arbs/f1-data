@@ -5,6 +5,7 @@ import streamlit as st
 
 from config import PLOTLY_TEMPLATE, TEAM_COLORS
 from db.schema import init_db
+from labels import POINTS_SCORED_NOTE
 from queries.historical import get_championship_momentum
 from queries.standings import get_available_seasons
 
@@ -35,21 +36,21 @@ final_round = df["round"].max()
 top_at_end = (
     df[df["round"] == final_round]
     .sort_values("season_total", ascending=False)
-    .head(6)["family_name"]
+    .head(6)["driver"]
     .tolist()
 )
 drivers = ctrls[2].multiselect(
-    "Drivers", sorted(df["family_name"].unique()), default=top_at_end
+    "Drivers", sorted(df["driver"].unique()), default=top_at_end
 )
 if not drivers:
     st.info("Pick at least one driver.")
     st.stop()
 
-plot_df = df[df["family_name"].isin(drivers)].copy()
+plot_df = df[df["driver"].isin(drivers)].copy()
 
 # Sort drivers so teammates render adjacent.
 team_by_driver = (
-    plot_df.groupby("family_name")["constructor_id"].last().to_dict()
+    plot_df.groupby("driver")["constructor_id"].last().to_dict()
 )
 ordered_drivers = sorted(drivers, key=lambda d: (team_by_driver.get(d, ""), d))
 
@@ -57,26 +58,26 @@ ordered_drivers = sorted(drivers, key=lambda d: (team_by_driver.get(d, ""), d))
 # so each trace's hover can include the teammate's value at the same round.
 team_round_lookup: dict = {}
 for (rd, cid), group in plot_df.groupby(["round", "constructor_id"]):
-    team_round_lookup[(rd, cid)] = group[["family_name", "rolling_points", "season_total"]].to_dict("records")
+    team_round_lookup[(rd, cid)] = group[["driver", "rolling_points", "season_total"]].to_dict("records")
 
 
 def _teammate_text(row, value_col: str, suffix: str) -> str:
     mates = [
         m for m in team_round_lookup.get((row["round"], row["constructor_id"]), [])
-        if m["family_name"] != row["family_name"]
+        if m["driver"] != row["driver"]
     ]
     if not mates:
         return ""
     val = mates[0].get(value_col)
     if val is None:
         return ""
-    return f"{mates[0]['family_name']}: {val:.0f}{suffix}"
+    return f"{mates[0]['driver']}: {val:.0f}{suffix}"
 
 
 # Rolling-window line chart — closest-mode hover with driver + teammate
 fig = go.Figure()
 for driver in ordered_drivers:
-    d = plot_df[plot_df["family_name"] == driver].sort_values("round")
+    d = plot_df[plot_df["driver"] == driver].sort_values("round")
     if d.empty:
         continue
     constructor_id = d["constructor_id"].iloc[-1]
@@ -112,9 +113,10 @@ st.plotly_chart(fig, use_container_width=True)
 
 # Cumulative season-total comparison
 st.subheader("Season total")
+st.caption(POINTS_SCORED_NOTE)
 fig2 = go.Figure()
 for driver in ordered_drivers:
-    d = plot_df[plot_df["family_name"] == driver].sort_values("round")
+    d = plot_df[plot_df["driver"] == driver].sort_values("round")
     if d.empty:
         continue
     constructor_id = d["constructor_id"].iloc[-1]
@@ -155,6 +157,6 @@ latest_form = (
 if not latest_form.empty:
     leader = latest_form.iloc[0]
     st.success(
-        f"**Form leader after R{final_round}:** {leader['family_name']} "
+        f"**Form leader after R{final_round}:** {leader['driver']} "
         f"with {leader['rolling_points']:.0f} pts in the last {window} races."
     )

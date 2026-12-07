@@ -8,6 +8,7 @@ from charts.comparison_charts import (
     season_comparison_bar,
 )
 from config import TEAM_COLORS
+from labels import POINTS_SCORED_NOTE
 from queries.drivers import (
     get_career_stats,
     get_driver_seasons,
@@ -16,7 +17,6 @@ from queries.drivers import (
     get_season_stats,
     get_teammate_seasons,
 )
-from queries.standings import get_available_seasons
 
 
 def render(drivers, title: str, caption: str) -> None:
@@ -24,7 +24,7 @@ def render(drivers, title: str, caption: str) -> None:
     st.caption(caption)
 
     if not drivers:
-        st.warning("No data loaded. Head to **Load Data** first.")
+        st.warning("No data in the database.")
         st.stop()
 
     driver_options = {f"{d['given_name']} {d['family_name']}": d["driver_id"] for d in drivers}
@@ -44,27 +44,14 @@ def render(drivers, title: str, caption: str) -> None:
     d1_color = TEAM_COLORS.get(get_latest_constructor(d1_id) or "")
     d2_color = TEAM_COLORS.get(get_latest_constructor(d2_id) or "")
 
-    loaded_seasons = set(get_available_seasons())
     d1_seasons = set(get_driver_seasons(d1_id))
     d2_seasons = set(get_driver_seasons(d2_id))
 
     if d1_seasons or d2_seasons:
         d1_range = f"{min(d1_seasons)}–{max(d1_seasons)}" if d1_seasons else "N/A"
         d2_range = f"{min(d2_seasons)}–{max(d2_seasons)}" if d2_seasons else "N/A"
-        loaded_range = f"{min(loaded_seasons)}–{max(loaded_seasons)}" if loaded_seasons else "N/A"
-
-        st.caption(f"Data loaded: **{loaded_range}** | "
-                   f"{d1_name.split()[-1]}: **{d1_range}** ({len(d1_seasons)} seasons) | "
+        st.caption(f"{d1_name.split()[-1]}: **{d1_range}** ({len(d1_seasons)} seasons) | "
                    f"{d2_name.split()[-1]}: **{d2_range}** ({len(d2_seasons)} seasons)")
-
-        if loaded_seasons:
-            min_loaded = min(loaded_seasons)
-            for name, dseasons in [(d1_name, d1_seasons), (d2_name, d2_seasons)]:
-                if dseasons and min(dseasons) == min_loaded:
-                    st.warning(
-                        f"**{name}** has data starting from {min_loaded} (the earliest loaded season). "
-                        f"Their career may extend further back — load more historical seasons for complete stats."
-                    )
 
     st.subheader("Career Stats")
     s1 = get_career_stats(d1_id)
@@ -75,7 +62,7 @@ def render(drivers, title: str, caption: str) -> None:
         ("Wins", "wins"),
         ("Podiums", "podiums"),
         ("Poles", "poles"),
-        ("Total Points", "total_points"),
+        ("Points scored", "total_points"),
         ("DNFs", "dnfs"),
     ]
 
@@ -90,6 +77,7 @@ def render(drivers, title: str, caption: str) -> None:
             col.caption(f":blue[{d2_name.split()[-1]}]")
         else:
             col.caption("Tied")
+    st.caption(POINTS_SCORED_NOTE)
 
     st.subheader("Points by Season")
     d1_season_df = get_season_stats(d1_id)

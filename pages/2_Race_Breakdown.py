@@ -16,7 +16,7 @@ st.title("Race Breakdown")
 
 seasons = get_available_seasons()
 if not seasons:
-    st.warning("No data loaded. Head to **Load Data** first.")
+    st.warning("No data in the database.")
     st.stop()
 
 filter_cols = st.columns([1, 3])

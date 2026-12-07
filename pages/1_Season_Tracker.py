@@ -4,6 +4,7 @@ import streamlit as st
 
 from charts.season_charts import points_accumulation_chart, position_progression_chart
 from db.schema import init_db
+from labels import driver_codes
 from queries.standings import (
     get_available_seasons,
     get_constructor_standings,
@@ -18,19 +19,19 @@ init_db()
 st.title("Standings")
 
 # Fires when the DB is missing a race whose date has passed, not on a long
-# calendar gap. Auto-refresh runs Mon/Wed; manual refresh is in Load Data.
+# calendar gap. Auto-refresh runs Mon/Wed (.github/workflows/refresh-data.yml).
 missing = get_missing_completed_races()
 if missing:
     names = ", ".join(m["race_name"] for m in missing[:3])
     extra = f" + {len(missing) - 3} more" if len(missing) > 3 else ""
     st.warning(
         f"Results are missing for recent race(s): **{names}**{extra}. "
-        "They refresh automatically on Mondays and Wednesdays, or now from Settings → Load Data."
+        "They refresh automatically on Mondays and Wednesdays."
     )
 
 seasons = get_available_seasons()
 if not seasons:
-    st.warning("No data loaded. Head to **Load Data** to fetch some seasons first.")
+    st.warning("No data in the database.")
     st.stop()
 
 season = st.selectbox("Season", seasons)
@@ -48,6 +49,7 @@ with col1:
     st.markdown("**Drivers**")
     driver_df = get_driver_standings(season)
     if not driver_df.empty:
+        driver_df["code"] = driver_codes(driver_df)
         st.dataframe(
             driver_df.rename(columns={
                 "position": "Pos", "code": "Driver", "constructor": "Team",
@@ -60,7 +62,9 @@ with col1:
 with col2:
     st.markdown("**Constructors**")
     constructor_df = get_constructor_standings(season)
-    if not constructor_df.empty:
+    if constructor_df.empty and season < 1958:
+        st.info("The constructors' championship began in 1958.")
+    elif not constructor_df.empty:
         st.dataframe(
             constructor_df.rename(columns={
                 "position": "Pos", "constructor": "Team",

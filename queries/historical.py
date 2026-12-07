@@ -1,9 +1,16 @@
-"""SQL queries for historical records and era comparisons."""
+"""SQL queries for historical records and era comparisons.
+
+Counts read ``race_entries`` (one row per driver per race), not ``results``
+(one row per car; 1950s-60s drivers sometimes drove two cars in a race).
+Career points are every result added up ("points scored"): before 1991 the
+championship only counted a driver's best results.
+"""
 
 import pandas as pd
 
 from data.normalizer import normalize_points
 from db.connection import get_db
+from queries.drivers import official_season_points
 
 
 def get_career_comparison(driver_ids: list[str]) -> pd.DataFrame:
@@ -24,7 +31,7 @@ def get_career_comparison(driver_ids: list[str]) -> pd.DataFrame:
                    SUM(CASE WHEN res.position IS NULL THEN 1 ELSE 0 END) as dnfs,
                    ROUND(100.0 * SUM(CASE WHEN res.position = 1 THEN 1 ELSE 0 END) / COUNT(*), 1) as win_pct,
                    ROUND(100.0 * SUM(CASE WHEN res.position <= 3 AND res.position IS NOT NULL THEN 1 ELSE 0 END) / COUNT(*), 1) as podium_pct
-            FROM results res
+            FROM race_entries res
             JOIN drivers d ON res.driver_id = d.driver_id
             WHERE res.driver_id IN ({placeholders})
             GROUP BY res.driver_id
@@ -54,17 +61,17 @@ def get_career_comparison(driver_ids: list[str]) -> pd.DataFrame:
 def get_normalized_season_points(driver_id: str, target_system: str = "2010-present") -> pd.DataFrame:
     """Recalculate a driver's career points under a different point system.
 
-    Includes sprint races (2021+). For both the actual and normalized totals,
-    each finishing position — main race or sprint — gets re-mapped through
-    the target system's points table. The ``actual_points`` total matches
-    the official championship standings.
+    Each race (one per driver, their best car) and sprint finish is re-mapped
+    through the target system's points table, every result counting.
+    ``actual_points`` is the official championship total for the season
+    (best-N-results rules applied, as the standings record it).
     """
     with get_db() as conn:
         rows = conn.execute(
             """
             SELECT season, position, actual_points FROM (
                 SELECT r.season, res.position, res.points AS actual_points
-                FROM results res
+                FROM race_entries res
                 JOIN races r ON res.race_id = r.race_id
                 WHERE res.driver_id=?
                 UNION ALL
@@ -86,11 +93,15 @@ def get_normalized_season_points(driver_id: str, target_system: str = "2010-pres
     df = pd.DataFrame(data)
     if df.empty:
         return df
-    return df.groupby("season").agg(
+    out = df.groupby("season").agg(
         actual_points=("actual_points", "sum"),
         normalized_points=("normalized_points", "sum"),
         races=("position", "count"),
     ).reset_index()
+    official = official_season_points(driver_id)
+    out["actual_points"] = out["season"].map(official).fillna(out["actual_points"])
+    return out
+
 
 
 def get_records(record_type: str) -> pd.DataFrame:
@@ -99,7 +110,7 @@ def get_records(record_type: str) -> pd.DataFrame:
         "most_wins": """
             SELECT d.given_name, d.family_name, d.code,
                    SUM(CASE WHEN res.position = 1 THEN 1 ELSE 0 END) as value
-            FROM results res
+            FROM race_entries res
             JOIN drivers d ON res.driver_id = d.driver_id
             GROUP BY res.driver_id
             HAVING value > 0
@@ -109,7 +120,7 @@ def get_records(record_type: str) -> pd.DataFrame:
         "most_podiums": """
             SELECT d.given_name, d.family_name, d.code,
                    SUM(CASE WHEN res.position <= 3 AND res.position IS NOT NULL THEN 1 ELSE 0 END) as value
-            FROM results res
+            FROM race_entries res
             JOIN drivers d ON res.driver_id = d.driver_id
             GROUP BY res.driver_id
             HAVING value > 0
@@ -119,7 +130,7 @@ def get_records(record_type: str) -> pd.DataFrame:
         "most_poles": """
             SELECT d.given_name, d.family_name, d.code,
                    SUM(CASE WHEN res.grid = 1 THEN 1 ELSE 0 END) as value
-            FROM results res
+            FROM race_entries res
             JOIN drivers d ON res.driver_id = d.driver_id
             GROUP BY res.driver_id
             HAVING value > 0
@@ -142,7 +153,7 @@ def get_records(record_type: str) -> pd.DataFrame:
         "most_races": """
             SELECT d.given_name, d.family_name, d.code,
                    COUNT(*) as value
-            FROM results res
+            FROM race_entries res
             JOIN drivers d ON res.driver_id = d.driver_id
             GROUP BY res.driver_id
             ORDER BY value DESC
@@ -151,7 +162,7 @@ def get_records(record_type: str) -> pd.DataFrame:
         "highest_win_rate": """
             SELECT d.given_name, d.family_name, d.code,
                    ROUND(100.0 * SUM(CASE WHEN res.position = 1 THEN 1 ELSE 0 END) / COUNT(*), 2) as value
-            FROM results res
+            FROM race_entries res
             JOIN drivers d ON res.driver_id = d.driver_id
             GROUP BY res.driver_id
             HAVING COUNT(*) >= 20
@@ -219,21 +230,21 @@ def get_championship_momentum(season: int, window: int = 3) -> pd.DataFrame:
         # one summed row.
         rows = conn.execute(
             """
-            SELECT round, race_name, driver_id, code, family_name,
+            SELECT round, race_name, driver_id, code, given_name, family_name,
                    constructor_id, constructor, SUM(points) AS points
             FROM (
                 SELECT r.round, r.race_name,
-                       d.driver_id, d.code, d.family_name,
+                       d.driver_id, d.code, d.given_name, d.family_name,
                        c.constructor_id, c.name AS constructor,
                        res.points AS points
-                FROM results res
+                FROM race_entries res
                 JOIN races r ON res.race_id = r.race_id
                 JOIN drivers d ON res.driver_id = d.driver_id
                 JOIN constructors c ON res.constructor_id = c.constructor_id
                 WHERE r.season = ?
                 UNION ALL
                 SELECT r.round, r.race_name,
-                       d.driver_id, d.code, d.family_name,
+                       d.driver_id, d.code, d.given_name, d.family_name,
                        c.constructor_id, c.name AS constructor,
                        sr.points AS points
                 FROM sprint_results sr
@@ -251,12 +262,16 @@ def get_championship_momentum(season: int, window: int = 3) -> pd.DataFrame:
     if df.empty:
         return df
 
-    df = df.sort_values(["family_name", "round"]).reset_index(drop=True)
+    # Surname as the label, with an initial when two drivers share it that
+    # season (Michael and Ralf Schumacher).
+    shared = df.groupby("family_name")["driver_id"].transform("nunique") > 1
+    df["driver"] = df["family_name"].where(~shared, df["given_name"].str[0] + ". " + df["family_name"])
+    df = df.sort_values(["driver_id", "round"]).reset_index(drop=True)
     df["rolling_points"] = (
-        df.groupby("family_name")["points"]
+        df.groupby("driver_id")["points"]
         .transform(lambda s: s.rolling(window=window, min_periods=1).sum())
     )
-    df["season_total"] = df.groupby("family_name")["points"].transform("cumsum")
+    df["season_total"] = df.groupby("driver_id")["points"].transform("cumsum")
     return df
 
 
