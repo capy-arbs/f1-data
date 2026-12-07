@@ -279,8 +279,14 @@ Pitwall — broadcast-style dark mode. F1 red (#E10600) accent on near-black (#0
     8 s/request, about 7-8 h. Resumable: rerun the same command (without `--refetch`).
   - Step 2 done (99cdc3d): queries on race_entries, official season points, What-If and label
     fixes, Load Data page removed. Updater fix committed (82d62f6), not yet installed on the Pi.
-  - Next: when backfill.log says done, run `~/Desktop/f1-backfill/verify.py` (every season vs
-    Jolpica, ~30 min), crawl pages, then merge. The Mon/Wed bot will have committed a newer
+  - Backfill done 2026-12-07 07:29 UTC, no failed seasons (two loader fixes on the way:
+    unclassified 1958 constructor standings, car number "None" on withdrawn entries).
+  - Found and fixed: DNFs were always 0 (position stored from Jolpica's ordering field, not
+    positionText); withdrawn entries counted as starts.
+  - Verified: all 77 seasons match Jolpica (races, result rows, every driver's final standing);
+    2026 needed a refetch for a post-race 2-point Norris/Russell change. Page crawl of 40
+    season/driver scenarios: no exceptions. DB 6.6 MB, integrity ok.
+  - Next: deploy (approval), install the updater unit on the Pi. The Mon/Wed bot will have committed a newer
     `f1_data.db` to main by then: take the backfilled DB and rerun `load_season(2026)` on it.
 - [ ] Unify pages still using "Season Tracker" / "Historical Comparison" / "Safety Stats" naming inside the page bodies (sidebar nav already renamed)
 - [ ] Standings → points accumulation chart still reads from `driver_standings.points` — needs verification that those numbers actually include sprints
@@ -296,6 +302,11 @@ Pitwall — broadcast-style dark mode. F1 red (#E10600) accent on near-black (#0
 - [ ] Speed trap mini-leaderboard — top 5 by `i1_speed`/`st_speed` from the laps payload
 
 ## Known Issues / To Fix
+- **Unstyled first paint (seen 2026-12-07).** Opening a page directly by URL renders it for a few
+  seconds before `app.py`'s stylesheet arrives: headings unstyled, captions at Streamlit's 0.6
+  opacity, slider values in raw brand red. axe flags contrast in that window (the "intermittent"
+  Head-to-Head / Pit Stop Records flags). Settles correctly; cause in Streamlit's render order
+  not yet found.
 - **✅ RESOLVED (2026-07-08): self-hosted on the astrova Pi behind Cloudflare Tunnel** — live at https://boxbox.playastrova.com. The Fly.io plan below was superseded by the cheaper same-architecture route (whole app on hardware we already own). See Hosting / Infrastructure above and `deploy/pi-setup.md`. **Acceptance test PASSED 2026-07-19** during the Belgian GP race — recorder connected and streamed the full race from the Pi; see the dated entry under Completed. (Egress had been pre-verified: from the Pi, `livetiming.formula1.com` responds — signalrcore negotiate 405, TLS verifies — the exact path Cloud blocked is open.)
 
   **Root cause (kept for the record) — why Cloud never worked:** CONFIRMED 2026-07-05 during a live session, the `Recorder —` line read **`thread alive: True · ws connected: False · file: 0 bytes`** with no `last_error`. The handshake **never completes** — `_is_connected` never flips and the recorder sits in its connect-wait loop. This corrected the 2026-06-28 hypothesis (that Cloud let the handshake through and only dropped frames): the socket doesn't even open. Streamlit Community Cloud blocks outbound WSS to `livetiming.formula1.com` at the network layer. The feed streamed fine locally the same day (~2 KB/s, all 22 drivers) — purely a Cloud egress restriction, not F1-side or a code bug. No app change could fix it; the fix was moving hosts. No F1TV token needed — the free-token path (`lambda: ""`) is unchanged.
