@@ -207,6 +207,7 @@ def test_new_session_resets_state_and_ignores_old_client(make):
     src.check()
     assert src.session == RACE
     assert src.state.records == 0
+    _deliver(src)                    # the new client's own lines, on its thread
     old.on_line(LINES[0])            # a straggler from the replaced connection
     assert src._inbox.empty()
 
