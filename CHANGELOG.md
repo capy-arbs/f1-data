@@ -9,6 +9,12 @@ Fixed, Removed.
 
 ## Unreleased
 
+### Fixed
+- 2026 races from October on showed the previous race's results: the "Bahrain Grand Prix in
+  Malaysia" (Sepang, Oct 4) was added to the calendar as round 16 after the season was loaded,
+  and the stored calendar never updated. The data refresh now updates the calendar, so every
+  race carries its own results and Abu Dhabi shows as completed.
+
 ## 2026-12-07
 
 ### Changed

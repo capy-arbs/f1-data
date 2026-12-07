@@ -50,3 +50,56 @@ class TestParsePitDuration:
     def test_minute_part_must_be_int(self):
         # "abc:30.5" — int("abc") raises → None.
         assert _parse_pit_duration("abc:30.5") is None
+
+
+# -- Calendar renumbering ------------------------------------------------------
+
+import sqlite3  # noqa: E402
+from datetime import UTC, datetime  # noqa: E402
+
+from data import loader  # noqa: E402
+from db.schema import SCHEMA_SQL  # noqa: E402
+
+YEAR = datetime.now(UTC).year      # the current season is the one that refetches
+
+
+def _race(rnd, name, circuit):
+    return {"season": str(YEAR), "round": str(rnd), "raceName": name, "date": f"{YEAR}-01-{rnd:02d}",
+            "Circuit": {"circuitId": circuit, "circuitName": circuit, "Location": {}}}
+
+
+@pytest.fixture
+def conn(monkeypatch):
+    c = sqlite3.connect(":memory:")
+    c.row_factory = sqlite3.Row
+    c.executescript(SCHEMA_SQL)
+    monkeypatch.setattr(loader, "API_RATE_LIMIT_DELAY", 0)
+    return c
+
+
+def _load(conn, monkeypatch, calendar):
+    conn.execute("DELETE FROM fetch_log")
+    monkeypatch.setattr(loader, "fetch_races", lambda year: calendar)
+    loader.load_races(conn, YEAR)
+    return {r["round"]: r["race_name"] for r in conn.execute("SELECT round, race_name FROM races")}
+
+
+def test_inserted_race_renumbers_our_rows(conn, monkeypatch):
+    # 2026: "Bahrain Grand Prix in Malaysia" was added as round 16 mid-season.
+    # Results attach by round, so rows that kept their old names showed each
+    # race's results under the previous race's name.
+    _load(conn, monkeypatch, [_race(1, "A", "a"), _race(2, "B", "b"), _race(3, "C", "c")])
+    got = _load(conn, monkeypatch, [_race(1, "A", "a"), _race(2, "X", "x"), _race(3, "B", "b"), _race(4, "C", "c")])
+    assert got == {1: "A", 2: "X", 3: "B", 4: "C"}
+    assert conn.execute("SELECT circuit_id FROM races WHERE round=2").fetchone()[0] == "x"
+
+
+def test_dropped_race_is_removed_only_when_empty(conn, monkeypatch):
+    _load(conn, monkeypatch, [_race(1, "A", "a"), _race(2, "B", "b"), _race(3, "C", "c"), _race(4, "D", "d")])
+    conn.execute("INSERT INTO drivers (driver_id, given_name, family_name) VALUES ('x', 'X', 'X')")
+    conn.execute("INSERT INTO constructors (constructor_id, name) VALUES ('t', 'T')")
+    race4 = conn.execute("SELECT race_id FROM races WHERE round=4").fetchone()[0]
+    conn.execute("INSERT INTO results (race_id, driver_id, constructor_id, grid, position_text, points, laps, status) "
+                 "VALUES (?, 'x', 't', 1, '1', 25, 50, 'Finished')", (race4,))
+    got = _load(conn, monkeypatch, [_race(1, "A", "a"), _race(2, "B", "b")])
+    assert got == {1: "A", 2: "B", 4: "D"}          # empty round 3 deleted, round 4 kept (has results)
