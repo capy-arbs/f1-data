@@ -9,6 +9,8 @@ Fixed, Removed.
 
 ## Unreleased
 
+## 2026-12-07 (archive)
+
 ### Added
 - The full archive: results, qualifying (from 1994) and standings for every season since 1950,
   not just 2022 onward. Historical driver profiles, Head-to-Head, Era Comparison, records,
