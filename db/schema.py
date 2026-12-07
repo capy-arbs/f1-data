@@ -47,10 +47,15 @@ CREATE TABLE IF NOT EXISTS races (
     UNIQUE(season, round)
 );
 
+-- One row per car a driver drove. In the 1950s-60s a driver could drive two
+-- cars in one race and two drivers could share a car (points split), so
+-- (race, driver) is not unique; (race, driver, car number) is. Anything that
+-- means "a driver's race" reads the race_entries view instead.
 CREATE TABLE IF NOT EXISTS results (
     result_id INTEGER PRIMARY KEY AUTOINCREMENT,
     race_id INTEGER NOT NULL REFERENCES races(race_id),
     driver_id TEXT NOT NULL REFERENCES drivers(driver_id),
+    number INTEGER NOT NULL,
     constructor_id TEXT NOT NULL REFERENCES constructors(constructor_id),
     grid INTEGER,
     position INTEGER,
@@ -63,7 +68,7 @@ CREATE TABLE IF NOT EXISTS results (
     fastest_lap_rank INTEGER,
     fastest_lap_time TEXT,
     fastest_lap_speed REAL,
-    UNIQUE(race_id, driver_id)
+    UNIQUE(race_id, driver_id, number)
 );
 
 CREATE TABLE IF NOT EXISTS sprint_results (
@@ -163,6 +168,24 @@ CREATE INDEX IF NOT EXISTS idx_pit_stops_race ON pit_stops(race_id);
 CREATE INDEX IF NOT EXISTS idx_qualifying_race ON qualifying(race_id);
 CREATE INDEX IF NOT EXISTS idx_sprint_results_race ON sprint_results(race_id);
 CREATE INDEX IF NOT EXISTS idx_circuit_race_winners_circuit ON circuit_race_winners(circuit_id);
+
+-- One row per (race, driver): the driver's best-placed car, with points summed
+-- across every car they drove and grid 0 (pit-lane start, or unknown in old
+-- data) as NULL. "cars" > 1 marks a multi-car race.
+CREATE VIEW IF NOT EXISTS race_entries AS
+SELECT result_id, race_id, driver_id, number, constructor_id, best_grid AS grid, position,
+       position_text, total_points AS points, laps, status, time_millis, time_text,
+       fastest_lap_rank, fastest_lap_time, fastest_lap_speed, cars
+FROM (
+    SELECT r.*,
+           ROW_NUMBER() OVER (PARTITION BY race_id, driver_id
+                              ORDER BY position IS NULL, position, points DESC) AS rn,
+           SUM(points) OVER (PARTITION BY race_id, driver_id) AS total_points,
+           MIN(NULLIF(grid, 0)) OVER (PARTITION BY race_id, driver_id) AS best_grid,
+           COUNT(*) OVER (PARTITION BY race_id, driver_id) AS cars
+    FROM results r
+)
+WHERE rn = 1;
 """
 
 

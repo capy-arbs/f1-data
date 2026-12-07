@@ -99,7 +99,7 @@ def test_dropped_race_is_removed_only_when_empty(conn, monkeypatch):
     conn.execute("INSERT INTO drivers (driver_id, given_name, family_name) VALUES ('x', 'X', 'X')")
     conn.execute("INSERT INTO constructors (constructor_id, name) VALUES ('t', 'T')")
     race4 = conn.execute("SELECT race_id FROM races WHERE round=4").fetchone()[0]
-    conn.execute("INSERT INTO results (race_id, driver_id, constructor_id, grid, position_text, points, laps, status) "
-                 "VALUES (?, 'x', 't', 1, '1', 25, 50, 'Finished')", (race4,))
+    conn.execute("INSERT INTO results (race_id, driver_id, number, constructor_id, grid, position_text, points, laps, status) "
+                 "VALUES (?, 'x', 1, 't', 1, '1', 25, 50, 'Finished')", (race4,))
     got = _load(conn, monkeypatch, [_race(1, "A", "a"), _race(2, "B", "b")])
     assert got == {1: "A", 2: "B", 4: "D"}          # empty round 3 deleted, round 4 kept (has results)

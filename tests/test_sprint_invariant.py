@@ -45,8 +45,8 @@ def _seed_minimal_fixture(conn):
             VALUES ('test_team', 'Test Team');
         -- Main race: P3 with 10 points
         INSERT INTO results
-            (race_id, driver_id, constructor_id, grid, position, position_text, points, laps, status)
-            VALUES (1, 'test_driver', 'test_team', 5, 3, '3', 10.0, 57, 'Finished');
+            (race_id, driver_id, number, constructor_id, grid, position, position_text, points, laps, status)
+            VALUES (1, 'test_driver', 1, 'test_team', 5, 3, '3', 10.0, 57, 'Finished');
         -- Sprint: P5 with 3 points
         INSERT INTO sprint_results
             (race_id, driver_id, constructor_id, grid, position, position_text, points, laps, status)
@@ -106,8 +106,8 @@ def test_get_head_to_head_includes_sprint_points(db_with_fixture):
         INSERT INTO drivers (driver_id, code, given_name, family_name)
             VALUES ('rival_driver', 'RIV', 'The', 'Rival');
         INSERT INTO results
-            (race_id, driver_id, constructor_id, grid, position, position_text, points, laps, status)
-            VALUES (1, 'rival_driver', 'test_team', 6, 4, '4', 8.0, 57, 'Finished');
+            (race_id, driver_id, number, constructor_id, grid, position, position_text, points, laps, status)
+            VALUES (1, 'rival_driver', 2, 'test_team', 6, 4, '4', 8.0, 57, 'Finished');
         INSERT INTO sprint_results
             (race_id, driver_id, constructor_id, grid, position, position_text, points, laps, status)
             VALUES (1, 'rival_driver', 'test_team', 5, 6, '6', 2.0, 19, 'Finished');
@@ -130,8 +130,8 @@ def test_get_teammate_seasons_includes_sprint_points(db_with_fixture):
         INSERT INTO drivers (driver_id, code, given_name, family_name)
             VALUES ('teammate_driver', 'TMT', 'Team', 'Mate');
         INSERT INTO results
-            (race_id, driver_id, constructor_id, grid, position, position_text, points, laps, status)
-            VALUES (1, 'teammate_driver', 'test_team', 7, 6, '6', 5.0, 57, 'Finished');
+            (race_id, driver_id, number, constructor_id, grid, position, position_text, points, laps, status)
+            VALUES (1, 'teammate_driver', 3, 'test_team', 7, 6, '6', 5.0, 57, 'Finished');
         INSERT INTO sprint_results
             (race_id, driver_id, constructor_id, grid, position, position_text, points, laps, status)
             VALUES (1, 'teammate_driver', 'test_team', 6, 7, '7', 1.0, 19, 'Finished');

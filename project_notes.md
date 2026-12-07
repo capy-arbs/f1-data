@@ -270,6 +270,17 @@ Pitwall — broadcast-style dark mode. F1 red (#E10600) accent on near-black (#0
 - [x] **Jolpica pagination cap fix + 2022–2025 backfill (2026-05-07)** — discovered while spot-checking Max's career stats in the refactored Driver Profiles page: every modern season had only 5–6 rounds of `results`/`qualifying`/`sprint_results` populated. Two compounding bugs in `data/fetcher.py::_get`: (1) we requested `limit=1000` per page, but Jolpica silently caps page size at 100, so each fetch returned only ~5 races' worth of result rows; (2) the loop incremented `offset += limit` (the requested 1000) instead of the served limit (100), so the `offset >= total` exit condition tripped after one page. Fix: clamp the requested limit to 100 and advance offset by the API-echoed `served_limit`. Also added a 429 retry loop with exponential backoff after Jolpica rate-limited the backfill mid-stream. Backfilled 2022–2025 by deleting the stale `fetch_log` rows and re-running `load_season()` for each year — `INSERT OR IGNORE` filled in the missing rounds without disturbing the rows already there. Result counts went from 5–6 rounds/season to full coverage (22/22, 22/22, 24/24, 24/24). DB grew from ~544KB → ~944KB. Note: the durable `_already_fetched()` fix (so past years re-check their round counts instead of trusting fetch_log forever) is still pending.
 
 ## In Progress / Next Steps
+- [ ] **Full archive backfill (started 2026-12-07, branch `data/full-archive`).** Plan:
+  `~/.claude/plans/okay-so-i-m-glad-quirky-cosmos-*.md`. Only 2022-2026 were fully loaded;
+  1950-1954 were partial (loaded before the pagination fix), 1955 empty, 1956-2021 absent.
+  - Step 1 done: `results` keyed (race, driver, car number) for shared drives, `race_entries`
+    view, loaders upsert, fetcher pacing, `tools/migrate_results_key.py`, `tools/backfill.py`.
+    Trial on 1956: 189/189 rows, Fangio's two R1 cars both kept.
+  - Step 3 running: work DB `~/Desktop/f1-backfill/f1_data.db`, log `backfill.log` beside it,
+    8 s/request, about 7-8 h. Resumable: rerun the same command (without `--refetch`).
+  - Next: Step 2 query fixes (race_entries, official season points, What-If, labels), verify
+    every season against Jolpica, then merge. The Mon/Wed bot will have committed a newer
+    `f1_data.db` to main by then: take the backfilled DB and rerun `load_season(2026)` on it.
 - [ ] Unify pages still using "Season Tracker" / "Historical Comparison" / "Safety Stats" naming inside the page bodies (sidebar nav already renamed)
 - [ ] Standings → points accumulation chart still reads from `driver_standings.points` — needs verification that those numbers actually include sprints
 - [ ] Track outline rotation per circuit — F1.com diagrams are stylized rotations that don't match true North; would need a hand-curated rotation table per circuit.
