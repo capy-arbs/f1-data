@@ -7,7 +7,7 @@ refreshes from the Monday/Wednesday bot are not listed.
 Sections follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): Added, Changed,
 Fixed, Removed.
 
-## Unreleased
+## 2026-12-07 (later)
 
 ### Fixed
 - Chart hover labels are larger and full contrast; they were small, faint text.
