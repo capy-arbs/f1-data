@@ -113,3 +113,10 @@ def test_unclassified_constructor_standing_is_skipped(conn, monkeypatch):
         team("vanwall", position="1"), team("porsche", positionText="-")]}])
     loader.load_constructor_standings(conn, YEAR)
     assert [r[0] for r in conn.execute("SELECT constructor_id FROM constructor_standings")] == ["vanwall"]
+
+
+def test_car_number_missing_is_zero():
+    # 1961 French GP: Bordeu's withdrawn entry has number "None".
+    assert loader._car_number({"number": "None"}) == 0
+    assert loader._car_number({}) == 0
+    assert loader._car_number({"number": "34"}) == 34

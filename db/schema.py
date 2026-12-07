@@ -50,7 +50,8 @@ CREATE TABLE IF NOT EXISTS races (
 -- One row per car a driver drove. In the 1950s-60s a driver could drive two
 -- cars in one race and two drivers could share a car (points split), so
 -- (race, driver) is not unique; (race, driver, car number) is. Anything that
--- means "a driver's race" reads the race_entries view instead.
+-- means "a driver's race" reads the race_entries view instead. number is 0
+-- when the source has none (a few withdrawn entries).
 CREATE TABLE IF NOT EXISTS results (
     result_id INTEGER PRIMARY KEY AUTOINCREMENT,
     race_id INTEGER NOT NULL REFERENCES races(race_id),

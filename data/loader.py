@@ -23,6 +23,14 @@ def _set_all(*cols: str) -> str:
     return ", ".join(f"{c}=excluded.{c}" for c in cols)
 
 
+def _car_number(res: dict) -> int:
+    """Car number, part of the results key. 0 when the source has none: a few
+    withdrawn entries (1961 French GP, Bordeu) come back as "None". Not NULL:
+    SQLite treats NULLs as distinct, so refreshes would duplicate the row."""
+    number = str(res.get("number", ""))
+    return int(number) if number.isdigit() else 0
+
+
 def _already_fetched(conn, endpoint: str, season: int, round_num: int = 0) -> bool:
     """Check if we already have data for this endpoint/season/round."""
     row = conn.execute(
@@ -190,7 +198,7 @@ def load_results(conn, year: int):
                 (
                     race_id,
                     res["Driver"]["driverId"],
-                    int(res["number"]),
+                    _car_number(res),
                     res["Constructor"]["constructorId"],
                     int(res.get("grid", 0)),
                     int(pos) if pos and pos.isdigit() else None,
