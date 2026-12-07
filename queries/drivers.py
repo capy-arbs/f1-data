@@ -109,12 +109,12 @@ def get_career_stats(driver_id: str) -> dict:
         row = conn.execute(
             """
             SELECT
-                COUNT(*) as races,
+                SUM(started) as races,
                 SUM(CASE WHEN position = 1 THEN 1 ELSE 0 END) as wins,
                 SUM(CASE WHEN position <= 3 AND position IS NOT NULL THEN 1 ELSE 0 END) as podiums,
                 SUM(CASE WHEN grid = 1 THEN 1 ELSE 0 END) as poles,
                 SUM(points) as total_points,
-                SUM(CASE WHEN position IS NULL THEN 1 ELSE 0 END) as dnfs,
+                SUM(position_text IN ('R', 'N')) as dnfs,
                 MIN(CASE WHEN position IS NOT NULL THEN position END) as best_finish
             FROM race_entries
             WHERE driver_id=?
@@ -172,12 +172,12 @@ def get_season_stats(driver_id: str) -> pd.DataFrame:
         rows = conn.execute(
             """
             SELECT r.season,
-                   COUNT(*) as races,
+                   SUM(started) as races,
                    SUM(CASE WHEN res.position = 1 THEN 1 ELSE 0 END) as wins,
                    SUM(CASE WHEN res.position <= 3 AND res.position IS NOT NULL THEN 1 ELSE 0 END) as podiums,
                    SUM(CASE WHEN res.grid = 1 THEN 1 ELSE 0 END) as poles,
                    SUM(res.points) as points_scored,
-                   SUM(CASE WHEN res.position IS NULL THEN 1 ELSE 0 END) as dnfs
+                   SUM(res.position_text IN ('R', 'N')) as dnfs
             FROM race_entries res
             JOIN races r ON res.race_id = r.race_id
             WHERE res.driver_id=?
@@ -217,7 +217,7 @@ def get_head_to_head(d1: str, d2: str) -> pd.DataFrame:
                    ON sr1.race_id = r1.race_id AND sr1.driver_id = r1.driver_id
             LEFT JOIN sprint_results sr2
                    ON sr2.race_id = r2.race_id AND sr2.driver_id = r2.driver_id
-            WHERE r1.driver_id=? AND r2.driver_id=?
+            WHERE r1.driver_id=? AND r2.driver_id=? AND r1.started AND r2.started
             ORDER BY r.season, r.round
             """,
             (d1, d2),
@@ -297,7 +297,7 @@ def get_teammate_seasons(d1: str, d2: str) -> pd.DataFrame:
                    ON sr1.race_id = r1.race_id AND sr1.driver_id = r1.driver_id
             LEFT JOIN sprint_results sr2
                    ON sr2.race_id = r2.race_id AND sr2.driver_id = r2.driver_id
-            WHERE r1.driver_id=? AND r2.driver_id=?
+            WHERE r1.driver_id=? AND r2.driver_id=? AND r1.started AND r2.started
               AND r1.constructor_id = r2.constructor_id
             ORDER BY r.season, r.round
             """,

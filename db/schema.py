@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS results (
     number INTEGER NOT NULL,
     constructor_id TEXT NOT NULL REFERENCES constructors(constructor_id),
     grid INTEGER,
-    position INTEGER,
+    position INTEGER,               -- classified finish; NULL for R/D/W/N (see position_text)
     position_text TEXT,
     points REAL NOT NULL DEFAULT 0,
     laps INTEGER,
@@ -172,13 +172,16 @@ CREATE INDEX IF NOT EXISTS idx_circuit_race_winners_circuit ON circuit_race_winn
 
 -- One row per (race, driver): the driver's best-placed car, with points summed
 -- across every car they drove and grid 0 (pit-lane start, or unknown in old
--- data) as NULL. "cars" > 1 marks a multi-car race.
+-- data) as NULL. "cars" > 1 marks a multi-car race. "started" is 0 when every
+-- car they were entered in withdrew (position_text W): count starts with
+-- SUM(started), not COUNT(*).
 CREATE VIEW IF NOT EXISTS race_entries AS
 SELECT result_id, race_id, driver_id, number, constructor_id, best_grid AS grid, position,
        position_text, total_points AS points, laps, status, time_millis, time_text,
-       fastest_lap_rank, fastest_lap_time, fastest_lap_speed, cars
+       fastest_lap_rank, fastest_lap_time, fastest_lap_speed, cars, started
 FROM (
     SELECT r.*,
+           MAX(position_text IS NOT 'W') OVER (PARTITION BY race_id, driver_id) AS started,
            ROW_NUMBER() OVER (PARTITION BY race_id, driver_id
                               ORDER BY position IS NULL, position, points DESC) AS rn,
            SUM(points) OVER (PARTITION BY race_id, driver_id) AS total_points,

@@ -120,3 +120,10 @@ def test_car_number_missing_is_zero():
     assert loader._car_number({"number": "None"}) == 0
     assert loader._car_number({}) == 0
     assert loader._car_number({"number": "34"}) == 34
+
+
+def test_position_comes_from_the_classification():
+    # Jolpica numbers every car in "position"; positionText says if it was classified.
+    assert loader._classified_position({"position": "3", "positionText": "3"}) == 3
+    for text in ("R", "D", "W", "N"):
+        assert loader._classified_position({"position": "13", "positionText": text}) is None

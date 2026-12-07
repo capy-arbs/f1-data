@@ -1,4 +1,4 @@
-"""One-off: rebuild ``results`` with the car-number key.
+"""One-off: rebuild ``results`` with the car-number key; clear unclassified positions.
 
 ``results`` was ``UNIQUE(race_id, driver_id)``, which silently dropped a
 driver's second car in a race (1950s-60s shared drives). SQLite can't alter a
@@ -18,6 +18,18 @@ import sqlite3
 from db.schema import SCHEMA_SQL
 
 
+def unclassify(conn: sqlite3.Connection) -> int:
+    """NULL the position of unclassified rows (R/D/W/N). The loader used to
+    store Jolpica's ordering number for them, so no row ever read as a DNF."""
+    with conn:
+        n = sum(conn.execute(f"UPDATE {t} SET position = NULL WHERE position IS NOT NULL "
+                             "AND position_text NOT GLOB '[0-9]*'").rowcount
+                for t in ("results", "sprint_results"))
+        conn.execute("DROP VIEW IF EXISTS race_entries")   # recreated with "started"
+    conn.executescript(SCHEMA_SQL)
+    return n
+
+
 def migrate(conn: sqlite3.Connection) -> bool:
     cols = {row[1] for row in conn.execute("PRAGMA table_info(results)")}
     if "number" in cols:
@@ -35,7 +47,8 @@ def main() -> None:
     ap.add_argument("db")
     args = ap.parse_args()
     conn = sqlite3.connect(args.db)
-    print("migrated" if migrate(conn) else "already migrated")
+    print("results key:", "migrated" if migrate(conn) else "already migrated")
+    print("unclassified positions cleared:", unclassify(conn))
     conn.execute("VACUUM")
     conn.close()
 

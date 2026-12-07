@@ -23,6 +23,15 @@ def _set_all(*cols: str) -> str:
     return ", ".join(f"{c}=excluded.{c}" for c in cols)
 
 
+def _classified_position(res: dict) -> int | None:
+    """Finishing position, or None when not classified. Jolpica numbers every
+    car in ``position`` (retirements included, for ordering); ``positionText``
+    is the classification: a number, or R (retired), D (disqualified),
+    W (withdrew, did not start), N (not classified)."""
+    text = str(res.get("positionText", ""))
+    return int(text) if text.isdigit() else None
+
+
 def _car_number(res: dict) -> int:
     """Car number, part of the results key. 0 when the source has none: a few
     withdrawn entries (1961 French GP, Bordeu) come back as "None". Not NULL:
@@ -184,7 +193,7 @@ def load_results(conn, year: int):
             _upsert_driver(conn, res["Driver"])
             _upsert_constructor(conn, res["Constructor"])
             fl = res.get("FastestLap", {})
-            pos = res.get("position")
+            pos = _classified_position(res)
             conn.execute(
                 "INSERT INTO results "
                 "(race_id, driver_id, number, constructor_id, grid, position, position_text, "
@@ -201,7 +210,7 @@ def load_results(conn, year: int):
                     _car_number(res),
                     res["Constructor"]["constructorId"],
                     int(res.get("grid", 0)),
-                    int(pos) if pos and pos.isdigit() else None,
+                    pos,
                     res.get("positionText"),
                     float(res.get("points", 0)),
                     int(res.get("laps", 0)),
@@ -284,7 +293,7 @@ def load_sprint_results(conn, year: int):
         for res in s.get("SprintResults", []):
             _upsert_driver(conn, res["Driver"])
             _upsert_constructor(conn, res["Constructor"])
-            pos = res.get("position")
+            pos = _classified_position(res)
             conn.execute(
                 "INSERT INTO sprint_results "
                 "(race_id, driver_id, constructor_id, grid, position, position_text, "
@@ -298,7 +307,7 @@ def load_sprint_results(conn, year: int):
                     res["Driver"]["driverId"],
                     res["Constructor"]["constructorId"],
                     int(res.get("grid", 0)),
-                    int(pos) if pos and str(pos).isdigit() else None,
+                    pos,
                     res.get("positionText"),
                     float(res.get("points", 0)),
                     int(res.get("laps", 0)),

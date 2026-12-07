@@ -23,14 +23,14 @@ def get_career_comparison(driver_ids: list[str]) -> pd.DataFrame:
         rows = conn.execute(
             f"""
             SELECT d.driver_id, d.given_name, d.family_name, d.code,
-                   COUNT(*) as races,
+                   SUM(res.started) as races,
                    SUM(CASE WHEN res.position = 1 THEN 1 ELSE 0 END) as wins,
                    SUM(CASE WHEN res.position <= 3 AND res.position IS NOT NULL THEN 1 ELSE 0 END) as podiums,
                    SUM(CASE WHEN res.grid = 1 THEN 1 ELSE 0 END) as poles,
                    SUM(res.points) as race_points,
-                   SUM(CASE WHEN res.position IS NULL THEN 1 ELSE 0 END) as dnfs,
-                   ROUND(100.0 * SUM(CASE WHEN res.position = 1 THEN 1 ELSE 0 END) / COUNT(*), 1) as win_pct,
-                   ROUND(100.0 * SUM(CASE WHEN res.position <= 3 AND res.position IS NOT NULL THEN 1 ELSE 0 END) / COUNT(*), 1) as podium_pct
+                   SUM(res.position_text IN ('R', 'N')) as dnfs,
+                   ROUND(100.0 * SUM(CASE WHEN res.position = 1 THEN 1 ELSE 0 END) / SUM(res.started), 1) as win_pct,
+                   ROUND(100.0 * SUM(CASE WHEN res.position <= 3 AND res.position IS NOT NULL THEN 1 ELSE 0 END) / SUM(res.started), 1) as podium_pct
             FROM race_entries res
             JOIN drivers d ON res.driver_id = d.driver_id
             WHERE res.driver_id IN ({placeholders})
@@ -152,7 +152,7 @@ def get_records(record_type: str) -> pd.DataFrame:
         """,
         "most_races": """
             SELECT d.given_name, d.family_name, d.code,
-                   COUNT(*) as value
+                   SUM(started) as value
             FROM race_entries res
             JOIN drivers d ON res.driver_id = d.driver_id
             GROUP BY res.driver_id
@@ -161,11 +161,11 @@ def get_records(record_type: str) -> pd.DataFrame:
         """,
         "highest_win_rate": """
             SELECT d.given_name, d.family_name, d.code,
-                   ROUND(100.0 * SUM(CASE WHEN res.position = 1 THEN 1 ELSE 0 END) / COUNT(*), 2) as value
+                   ROUND(100.0 * SUM(CASE WHEN res.position = 1 THEN 1 ELSE 0 END) / SUM(res.started), 2) as value
             FROM race_entries res
             JOIN drivers d ON res.driver_id = d.driver_id
             GROUP BY res.driver_id
-            HAVING COUNT(*) >= 20
+            HAVING SUM(started) >= 20
             ORDER BY value DESC
             LIMIT 20
         """,
