@@ -9,11 +9,6 @@ Fixed, Removed.
 
 ## Unreleased
 
-### Fixed
-- Drivers without an official three-letter code (Rafael Camara) show one derived from their
-  surname ("CAM") instead of their full name, and no longer drop out of the Sprint Analysis
-  average chart.
-
 ## 2026-12-07
 
 ### Changed
@@ -21,6 +16,13 @@ Fixed, Removed.
   Racing Bulls moved to a livery shade so no two teams look alike.
 
 ### Fixed
+- Drivers without an official three-letter code (Rafael Camara) show one derived from their
+  surname ("CAM") instead of their full name, and no longer drop out of the Sprint Analysis
+  average chart.
+- 2026 races from October on showed the previous race's results: the "Bahrain Grand Prix in
+  Malaysia" (Sepang, Oct 4) was added to the calendar as round 16 after the season was loaded,
+  and the stored calendar never updated. The data refresh now updates the calendar, so every
+  race carries its own results and Abu Dhabi shows as completed.
 - Standings charts: the legend no longer sits on top of the round numbers, teammates are told
   apart by solid vs dotted lines and different markers, team names read properly ("RB", not
   "Rb"), and the axes stop at the rounds and places actually used.

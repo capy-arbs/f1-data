@@ -106,16 +106,43 @@ def load_seasons(conn):
     return len(seasons)
 
 
+_RACE_DATA_TABLES = ("results", "sprint_results", "qualifying", "pit_stops")
+
+
+def _drop_vanished_rounds(conn, year: int, rounds: set[int]) -> None:
+    """Delete our rows for rounds Jolpica no longer lists (a race dropped from
+    the calendar), unless data is attached to them: that needs a human."""
+    if not rounds:
+        return
+    for race_id, rnd, name in conn.execute(
+        f"SELECT race_id, round, race_name FROM races WHERE season=? "
+        f"AND round NOT IN ({','.join('?' * len(rounds))})", (year, *sorted(rounds)),
+    ).fetchall():
+        attached = sum(conn.execute(f"SELECT COUNT(*) FROM {t} WHERE race_id=?", (race_id,)).fetchone()[0]
+                       for t in _RACE_DATA_TABLES)
+        if attached:
+            print(f"WARNING: {year} round {rnd} ({name}) is gone from Jolpica's calendar "
+                  f"but has {attached} rows attached; left in place", file=sys.stderr)
+        else:
+            conn.execute("DELETE FROM races WHERE race_id=?", (race_id,))
+
+
 def load_races(conn, year: int):
     """Load all races for a season, including circuit data."""
     if _already_fetched(conn, "races", year):
         return
     races = fetch_races(year)
+    # Upsert, not insert-or-ignore: rounds are renumbered mid-season when a
+    # race is added (2026: "Bahrain Grand Prix in Malaysia" became round 16),
+    # and results attach by round number. Keeping our old row for a round
+    # filed each later race's results under the previous race's name.
     for r in races:
         _upsert_circuit(conn, r["Circuit"])
         conn.execute(
-            "INSERT OR IGNORE INTO races (season, round, race_name, circuit_id, date, time) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO races (season, round, race_name, circuit_id, date, time) "
+            "VALUES (?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(season, round) DO UPDATE SET race_name=excluded.race_name, "
+            "circuit_id=excluded.circuit_id, date=excluded.date, time=excluded.time",
             (
                 int(r["season"]),
                 int(r["round"]),
@@ -125,6 +152,7 @@ def load_races(conn, year: int):
                 r.get("time"),
             ),
         )
+    _drop_vanished_rounds(conn, year, {int(r["round"]) for r in races})
     _log_fetch(conn, "races", year, 0, len(races))
     conn.commit()
     time.sleep(API_RATE_LIMIT_DELAY)
