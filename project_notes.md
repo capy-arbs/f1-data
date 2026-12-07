@@ -111,7 +111,6 @@ Custom sidebar nav in `app.py` — uses `st.navigation(..., position="hidden")` 
 
 ```
 pages/
-  0_Load_Data.py                       Settings — manual data load
   1_Season_Tracker.py                  Standings (renamed in nav)
   2_Race_Breakdown.py                  Race Breakdown
   3_Head_to_Head.py                    Head-to-Head (current grid only)
@@ -278,8 +277,10 @@ Pitwall — broadcast-style dark mode. F1 red (#E10600) accent on near-black (#0
     Trial on 1956: 189/189 rows, Fangio's two R1 cars both kept.
   - Step 3 running: work DB `~/Desktop/f1-backfill/f1_data.db`, log `backfill.log` beside it,
     8 s/request, about 7-8 h. Resumable: rerun the same command (without `--refetch`).
-  - Next: Step 2 query fixes (race_entries, official season points, What-If, labels), verify
-    every season against Jolpica, then merge. The Mon/Wed bot will have committed a newer
+  - Step 2 done (99cdc3d): queries on race_entries, official season points, What-If and label
+    fixes, Load Data page removed. Updater fix committed (82d62f6), not yet installed on the Pi.
+  - Next: when backfill.log says done, run `~/Desktop/f1-backfill/verify.py` (every season vs
+    Jolpica, ~30 min), crawl pages, then merge. The Mon/Wed bot will have committed a newer
     `f1_data.db` to main by then: take the backfilled DB and rerun `load_season(2026)` on it.
 - [ ] Unify pages still using "Season Tracker" / "Historical Comparison" / "Safety Stats" naming inside the page bodies (sidebar nav already renamed)
 - [ ] Standings → points accumulation chart still reads from `driver_standings.points` — needs verification that those numbers actually include sprints

@@ -60,7 +60,6 @@ A "closest battles" leaderboard runs the same calculation across every adjacent 
 - **Lap Time Evolution** — Year-over-year fastest race lap at any circuit. Reveals regulation-era pace shifts.
 
 ### Settings
-- **Load Data** — Manually pull seasons from the Jolpica API.
 
 ## Architecture
 
@@ -80,7 +79,7 @@ and Historical Head-to-Head, each called with a different driver list and title.
 
 Two distinct data feeds live in `data/`:
 
-- **`data/fetcher.py` + `data/loader.py`** — pulls historical data from the Jolpica API into local SQLite. Loaded on first launch; refreshed by the GitHub Action.
+- **`data/fetcher.py` + `data/loader.py`** — pulls historical data from the Jolpica API into local SQLite. The current season is refreshed by the GitHub Action; past seasons are loaded with `tools/backfill.py`.
 - **`data/f1_signalr.py`** + **`data/f1_live_client.py`** + **`data/feed_state.py`** — the live-timing feed: the **SignalR websocket** client, the timing parsers, and the incremental state they fold into. They serve Box-Box Live (below), not Streamlit. (Evolution: OpenF1 → FastF1-only → static archive → SignalR in Streamlit → a separate push-based app, after the Streamlit page's refresh cost grew with race length.)
 
 **Box-Box Live** is its own app: `live/` (Starlette server; records sessions on the FastF1 schedule, replays recordings, pushes a view model over Server-Sent Events) and `live_web/` (Svelte frontend, built `dist` committed). It runs as a second service and the Live Session page frames it.
@@ -104,7 +103,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-The repository ships with a populated `f1_data.db` so the dashboard works immediately on a fresh checkout. To rebuild from scratch (e.g. to pull a fresh season locally), open **Settings → Load Data** in the sidebar.
+The repository ships with a populated `f1_data.db` (every season since 1950) so the dashboard works immediately on a fresh checkout. To reload seasons, run `python -m tools.backfill --db f1_data.db --from <year> --to <year>`; it paces itself for Jolpica's rate limit and resumes if interrupted.
 
 ## Deployment
 

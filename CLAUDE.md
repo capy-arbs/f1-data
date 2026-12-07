@@ -33,8 +33,26 @@ standings and results come from Jolpica.
 
 Wins/podiums/poles stay main-race-only by F1 convention (sprint wins are tracked separately).
 
+### Old-era results: shared drives and dropped scores
+The DB holds every season 1950–today (backfilled 2026-12 with `tools/backfill.py`). Two rules from
+the early decades break naive queries:
+- **Shared drives.** Until the mid-60s a driver could drive two cars in one race, and two drivers
+  could share a car (both credited with the finish, points split). `results` is one row per
+  **car**, keyed `(race_id, driver_id, number)`. Anything that means "a driver's race" (starts,
+  win rate, head-to-head joins, What-If) reads the **`race_entries` view**: one row per (race,
+  driver), best finish, points of every car summed, grid 0 as NULL. Read `results` directly only
+  for car-level detail (a race's classification, fastest laps). A shared win has two P1 rows.
+- **Dropped scores.** Until 1990 only a driver's best N results counted toward the title, so
+  summing `results.points` overshoots the official total (1988: Prost scored 105, counted 87).
+  Season totals shown beside a championship position come from `driver_standings`
+  (`queries/drivers.py::official_season_points`); career sums are labelled "Points scored" with
+  `labels.POINTS_SCORED_NOTE`. What-If counts every result on both sides, and says so.
+
+Most pre-2000 drivers have no three-letter `code`: label through `labels.driver_codes`, never by
+grouping on `code` (pandas drops NULL keys).
+
 ### Circuit Explorer stats come from a complete winners archive
-The `races`/`results` tables hold only the seasons the user has loaded (a few, typically), and `races` includes current-season races that haven't run yet — so deriving "races held / first race / most wins" from them silently reports the loaded slice as all-time. Circuit stats instead read `circuit_race_winners`: winner-only rows for **every** championship race 1950–today (one Jolpica page per season via `fetch_race_winners`, backfilled by `data/loader.py::load_all_race_winners` — button on Load Data — and kept fresh for the current year by `load_season`). Denormalized names, no FK rows forced for unloaded seasons; completed races only, so counts never include future rounds. The Current/Past scope split on the page uses `on_current_calendar` (circuit is on this season's calendar in `races`), NOT `last_race == latest season` — mid-season, a circuit whose race hasn't run yet has `last_race` = last year.
+`races` includes current-season races that haven't run yet, and the full-season tables were only a partial slice until the 2026-12 backfill, so circuit stats read `circuit_race_winners`: winner-only rows for **every** championship race 1950–today (one Jolpica page per season via `fetch_race_winners`, backfilled by `data/loader.py::load_all_race_winners`, and kept fresh for the current year by `load_season`). Denormalized names, no FK rows forced for unloaded seasons; completed races only, so counts never include future rounds. The Current/Past scope split on the page uses `on_current_calendar` (circuit is on this season's calendar in `races`), NOT `last_race == latest season` — mid-season, a circuit whose race hasn't run yet has `last_race` = last year.
 
 Pre-championship history (Spa's first GP was 1925, not 1950) isn't in Ergast/Jolpica at all. `data/circuit_facts.py::FIRST_GRAND_PRIX` is a Wikipedia-curated static dict (circuit_id → (year, note)) shown as the "First Grand Prix" metric when it predates the first F1 race. Static history — never needs refreshing; only add entries for new circuits with pre-F1 GP pasts.
 
@@ -48,7 +66,12 @@ Pre-championship history (Spa's first GP was 1925, not 1950) isn't in Ergast/Jol
 Gap data can be NaN for lapped/retired drivers. The FastF1 path derives gaps from cumulative timestamps (lapped drivers have no comparable time). The live client parses F1's gap strings directly — formats include `"+1.234"` (seconds), `""` (leader → 0.0), `"LAP 1"` / `"1L"` / `"1 L"` (all → NaN). Time-to-Strike's `_gap_between` handles NaN with `pd.isna` checks — returns None rather than crashing.
 
 ### Jolpica caps `limit` at 100 silently
-Requesting `limit=1000` returns only 100 rows; the API echoes `"limit": 100` in the response without erroring. `data/fetcher.py::_get` clamps the requested limit to 100 and advances `offset` by the **served** limit (read back from the response), not the requested one — otherwise the `offset >= total` exit condition trips after a single page. Paired with a 429 retry loop with exponential backoff (Jolpica rate-limits hard during long backfills) — `Retry-After` is honoured if present.
+Requesting `limit=1000` returns only 100 rows; the API echoes `"limit": 100` in the response without erroring. `data/fetcher.py::_get` clamps the requested limit to 100 and advances `offset` by the **served** limit (read back from the response), not the requested one — otherwise the `offset >= total` exit condition trips after a single page. Paired with a 429 retry loop with exponential backoff (Jolpica rate-limits hard during long backfills) — `Retry-After` is honoured if present. The limit is hourly as well as per second: a multi-season load must pace itself (`fetcher.MIN_INTERVAL`; `tools/backfill.py` uses 8 s), not lean on the retry loop.
+
+### Loading data
+The public site has no load page. The Mon/Wed GitHub Action refreshes the current season;
+`tools/backfill.py` loads past seasons off the Pi (resumable via `fetch_log`), then the DB is
+committed. Loaders upsert, so a refetch picks up stewards' changes.
 
 ### `pd.merge_asof` chokes on NaN keys
 Drop NaN dates before any time-series merge. Used in `gap_evolution_chart`.
