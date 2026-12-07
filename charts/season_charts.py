@@ -6,6 +6,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 from config import PLOTLY_TEMPLATE, TEAM_COLORS, TOKENS
+from labels import driver_codes
 
 # Fallback colors for teams not in the config
 _FALLBACK_COLORS = [
@@ -110,7 +111,7 @@ def position_progression_chart(df: pd.DataFrame) -> go.Figure:
         return go.Figure()
 
     df = df.copy()
-    df["driver"] = df["code"].fillna(df["family_name"])
+    df["driver"] = driver_codes(df)
     color_map = _build_color_map(df)
     lookup = _build_team_round_lookup(df, "position")
 
@@ -163,7 +164,7 @@ def points_accumulation_chart(df: pd.DataFrame) -> go.Figure:
         return go.Figure()
 
     df = df.copy()
-    df["driver"] = df["code"].fillna(df["family_name"])
+    df["driver"] = driver_codes(df)
     color_map = _build_color_map(df)
 
     # NOTE: driver_standings.points is already a season-to-date total per

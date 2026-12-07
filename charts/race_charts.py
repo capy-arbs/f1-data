@@ -12,6 +12,7 @@ from config import (
     TEAM_COLORS,
     TOKENS,
 )
+from labels import driver_codes
 
 
 def _team_color(constructor_id: str) -> str:
@@ -24,7 +25,7 @@ def grid_vs_finish_chart(df: pd.DataFrame) -> go.Figure:
         return go.Figure()
 
     df = df.copy()
-    df["driver"] = df["code"].fillna(df["family_name"])
+    df["driver"] = driver_codes(df)
     # Only show drivers who finished
     finished = df[df["position"].notna()].copy()
     finished = finished.sort_values("position")
@@ -77,7 +78,7 @@ def fastest_laps_chart(df: pd.DataFrame) -> go.Figure:
         return go.Figure()
 
     df = df.copy()
-    df["driver"] = df["code"].fillna(df["family_name"])
+    df["driver"] = driver_codes(df)
     df["lap_seconds"] = df["fastest_lap_time"].apply(_laptime_to_seconds)
     fl = df[df["lap_seconds"].notna()].copy()
     if fl.empty:
@@ -146,7 +147,7 @@ def pit_stop_chart(df: pd.DataFrame) -> go.Figure:
         return go.Figure()
 
     df = df.copy()
-    df["driver"] = df["code"].fillna(df["family_name"])
+    df["driver"] = driver_codes(df)
     df["stop_number"] = df["stop_number"].astype(int)
     df = df.sort_values(["driver", "stop_number"])
 

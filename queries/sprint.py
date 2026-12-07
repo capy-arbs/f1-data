@@ -10,6 +10,7 @@ from __future__ import annotations
 import pandas as pd
 
 from db.connection import get_db
+from labels import driver_codes
 
 
 def get_sprint_seasons() -> list[int]:
@@ -91,7 +92,7 @@ def get_sprint_vs_race(season: int) -> pd.DataFrame:
         rows = conn.execute(
             """
             SELECT r.round, r.race_name,
-                   d.code, d.given_name || ' ' || d.family_name as driver,
+                   d.code, d.family_name, d.given_name || ' ' || d.family_name as driver,
                    sr.position as sprint_pos, sr.grid as sprint_grid,
                    res.position as race_pos, res.grid as race_grid
             FROM sprint_results sr
@@ -121,6 +122,7 @@ def sprint_vs_race_summary(comparison: pd.DataFrame) -> pd.DataFrame:
     if valid.empty:
         return pd.DataFrame(columns=cols)
     valid["sprint_better"] = valid["race_pos"] - valid["sprint_pos"]
+    valid["code"] = driver_codes(valid)          # groupby would drop a missing code
     return (
         valid.groupby(["driver", "code"])
         .agg(avg_sprint=("sprint_pos", "mean"),

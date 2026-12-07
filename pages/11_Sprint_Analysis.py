@@ -4,6 +4,7 @@ import streamlit as st
 
 from charts.sprint_charts import sprint_points_bar, sprint_vs_race_bar
 from db.schema import init_db
+from labels import driver_codes
 from queries.sprint import (
     get_sprint_points_by_driver,
     get_sprint_races,
@@ -52,7 +53,7 @@ if sprint_races:
     sprint_df = get_sprint_results(season, round_num)
     if not sprint_df.empty:
         display = sprint_df.copy()
-        display["Driver"] = display["code"].fillna(display["family_name"])
+        display["Driver"] = driver_codes(display)
         st.dataframe(
             display[["position_text", "Driver", "constructor", "grid", "points", "status"]]
             .rename(columns={

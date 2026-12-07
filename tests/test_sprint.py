@@ -13,7 +13,9 @@ from queries.sprint import sprint_vs_race_summary
 
 
 def _cmp(rows):
-    return pd.DataFrame(rows, columns=["driver", "code", "sprint_pos", "race_pos"])
+    df = pd.DataFrame(rows, columns=["driver", "code", "sprint_pos", "race_pos"])
+    df["family_name"] = df["driver"]
+    return df
 
 
 def test_empty_input_returns_empty_with_schema():
@@ -42,3 +44,12 @@ def test_diff_is_race_minus_sprint_and_sorted_desc():
     assert diffs["C"] == -3
     # Sorted by diff descending: B before C.
     assert out["code"].tolist() == ["B", "C"]
+
+
+def test_driver_without_a_code_is_kept_under_a_derived_one():
+    # groupby dropped rows whose code was NULL (2026 stand-in Rafael Camara).
+    out = sprint_vs_race_summary(_cmp([
+        {"driver": "Camara", "code": None, "sprint_pos": 8, "race_pos": 12},
+        {"driver": "B", "code": "B", "sprint_pos": 2, "race_pos": 10},
+    ]))
+    assert set(out["code"]) == {"CAM", "B"}
