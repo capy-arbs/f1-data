@@ -9,6 +9,15 @@ Fixed, Removed.
 
 ## Unreleased
 
+### Fixed
+- Race Breakdown: Grid vs Finish puts P1 at the top and shows every starter, with retirements
+  in an NC column and pit-lane starts in a PIT column.
+- Race Breakdown: cars still running at the flag but too far behind to be classified are
+  listed as "Not classified" rather than as retirements.
+
+### Changed
+- Race Breakdown: pit stops are ordered by finishing position instead of alphabetically.
+
 ## 2026-12-07 (archive)
 
 ### Added

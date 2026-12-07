@@ -17,7 +17,7 @@ def get_race_results(season: int, round_num: int) -> pd.DataFrame:
 
         rows = conn.execute(
             """
-            SELECT r.grid, r.position, r.position_text, r.points, r.laps, r.status,
+            SELECT r.number, r.grid, r.position, r.position_text, r.points, r.laps, r.status,
                    r.time_text, r.fastest_lap_rank, r.fastest_lap_time,
                    d.code, d.given_name, d.family_name,
                    c.name as constructor, c.constructor_id
@@ -29,7 +29,20 @@ def get_race_results(season: int, round_num: int) -> pd.DataFrame:
             """,
             (race_id,),
         ).fetchall()
-    return pd.DataFrame([dict(r) for r in rows])
+    return _mark_not_classified(pd.DataFrame([dict(r) for r in rows]))
+
+
+def _mark_not_classified(df: pd.DataFrame) -> pd.DataFrame:
+    """Jolpica files a car that was running at the flag but too far behind to be
+    classified as retired ("R") with status "Lapped" (2026) or "+N Laps"."""
+    if df.empty:
+        return df
+    running = df["position"].isna() & (
+        df["status"].isin(["Lapped", "Finished"]) | df["status"].str.match(r"\+\d+ Laps?$")
+    )
+    df.loc[running, "position_text"] = "NC"
+    df.loc[running, "status"] = "Not classified"
+    return df
 
 
 def get_race_info(season: int, round_num: int) -> dict | None:
@@ -84,11 +97,15 @@ def get_pit_stops(season: int, round_num: int) -> pd.DataFrame:
         rows = conn.execute(
             """
             SELECT ps.stop_number, ps.lap, ps.duration, ps.duration_s,
-                   d.code, d.family_name
+                   d.code, d.family_name,
+                   RANK() OVER (
+                       ORDER BY r.position IS NULL, r.position, r.laps DESC
+                   ) AS finish_order
             FROM pit_stops ps
             JOIN drivers d ON ps.driver_id = d.driver_id
+            LEFT JOIN results r ON r.race_id = ps.race_id AND r.driver_id = ps.driver_id
             WHERE ps.race_id=?
-            ORDER BY ps.duration_s
+            ORDER BY finish_order, ps.stop_number
             """,
             (race_id_row["race_id"],),
         ).fetchall()

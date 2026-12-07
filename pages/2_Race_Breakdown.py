@@ -60,7 +60,7 @@ st.dataframe(
 st.subheader("Grid vs Finish Position")
 fig = grid_vs_finish_chart(results_df)
 st.plotly_chart(fig, use_container_width=True)
-st.caption("Green = gained positions, Red = lost positions")
+st.caption("Green = gained positions, red = lost positions, grey = held position or not classified. PIT = started from the pit lane; NC = retired, disqualified or too far behind to be classified.")
 
 # Fastest laps
 st.subheader("Fastest Laps")
@@ -68,9 +68,9 @@ fig = fastest_laps_chart(results_df)
 st.plotly_chart(fig, use_container_width=True)
 
 # DNFs
-dnfs = results_df[results_df["position"].isna()]
+dnfs = results_df[results_df["position"].isna() & (results_df["position_text"] != "W")]
 if not dnfs.empty:
-    st.subheader(f"Retirements ({len(dnfs)})")
+    st.subheader(f"Not Classified ({len(dnfs)})")
     col1, col2 = st.columns([1, 1])
     with col1:
         dnf_display = dnfs.copy()
