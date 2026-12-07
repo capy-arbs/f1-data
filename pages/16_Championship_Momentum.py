@@ -107,7 +107,7 @@ fig.update_layout(
     margin=dict(t=60, b=40, l=50, r=20),
     legend=dict(orientation="h", yanchor="bottom", y=1.02, groupclick="togglegroup"),
     hovermode="closest",
-    hoverlabel=dict(font_size=12, align="left"),
+    hoverlabel=dict(align="left"),
 )
 st.plotly_chart(fig, use_container_width=True)
 
@@ -145,7 +145,7 @@ fig2.update_layout(
     margin=dict(t=30, b=40, l=50, r=20),
     legend=dict(orientation="h", yanchor="bottom", y=-0.25, groupclick="togglegroup"),
     hovermode="closest",
-    hoverlabel=dict(font_size=12, align="left"),
+    hoverlabel=dict(align="left"),
 )
 st.plotly_chart(fig2, use_container_width=True)
 

@@ -55,4 +55,6 @@ def test_plotly_template_uses_tokens():
     layout = pio.templates[PLOTLY_TEMPLATE].layout
     assert layout.paper_bgcolor == layout.plot_bgcolor == TOKENS["bg"]
     assert layout.hoverlabel.bgcolor == TOKENS["surface"]
+    assert layout.hoverlabel.font.color == TOKENS["text"]
+    assert layout.hoverlabel.font.size >= 14
     assert layout.xaxis.gridcolor == TOKENS["line"]

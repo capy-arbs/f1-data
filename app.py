@@ -3,7 +3,7 @@
 import streamlit as st
 
 from db.schema import init_db
-from theme import root_css
+from theme import HOVERLABEL, root_css
 
 st.set_page_config(
     page_title="Box-Box",
@@ -140,13 +140,15 @@ h3 {
 st.markdown(f"<style>{root_css()}{_CSS}</style>", unsafe_allow_html=True)
 
 
-# Plotly always-visible modebar — patches st.plotly_chart so every chart
-# call gets a consistent toolbar (with the reset-axes button visible) and
-# Plotly's logo dropped. Avoids touching 37 individual call sites.
+# Patches st.plotly_chart so every chart gets a visible modebar without
+# Plotly's logo, and theme.HOVERLABEL on its own layout (Streamlit's chart
+# theme overrides the template's). Avoids touching every call site.
 _original_plotly_chart = st.plotly_chart
 
 
 def _plotly_chart_with_modebar(*args, **kwargs):
+    fig = args[0] if args else kwargs["figure_or_data"]
+    fig.update_layout(hoverlabel=HOVERLABEL)
     config = dict(kwargs.get("config") or {})
     config.setdefault("displaylogo", False)
     config.setdefault("displayModeBar", True)

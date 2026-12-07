@@ -10,6 +10,7 @@ Fixed, Removed.
 ## Unreleased
 
 ### Fixed
+- Chart hover labels are larger and full contrast; they were small, faint text.
 - Race Breakdown: Grid vs Finish puts P1 at the top and shows every starter, with retirements
   in an NC column and pit-lane starts in a PIT column.
 - Race Breakdown: cars still running at the flag but too far behind to be classified are
