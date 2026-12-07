@@ -6,6 +6,7 @@ from charts.race_charts import dnf_chart, fastest_laps_chart, grid_vs_finish_cha
 from data.loader import load_pit_stops_for_race
 from db.connection import get_db
 from db.schema import init_db
+from labels import driver_codes
 from queries.races import get_pit_stops, get_race_info, get_race_results
 from queries.standings import get_available_seasons, get_rounds_for_season
 
@@ -43,7 +44,7 @@ if results_df.empty:
 
 st.subheader("Results")
 display_df = results_df.copy()
-display_df["Driver"] = display_df["code"].fillna(display_df["family_name"])
+display_df["Driver"] = driver_codes(display_df)
 display_df["Pos"] = display_df["position_text"]
 st.dataframe(
     display_df[["Pos", "Driver", "constructor", "grid", "points", "status", "fastest_lap_time"]]
@@ -73,7 +74,7 @@ if not dnfs.empty:
     col1, col2 = st.columns([1, 1])
     with col1:
         dnf_display = dnfs.copy()
-        dnf_display["Driver"] = dnf_display["code"].fillna(dnf_display["family_name"])
+        dnf_display["Driver"] = driver_codes(dnf_display)
         st.dataframe(
             dnf_display[["Driver", "constructor", "grid", "laps", "status"]]
             .rename(columns={"constructor": "Team", "grid": "Grid", "laps": "Laps", "status": "Reason"}),

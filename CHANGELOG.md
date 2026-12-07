@@ -9,6 +9,11 @@ Fixed, Removed.
 
 ## Unreleased
 
+### Fixed
+- Drivers without an official three-letter code (Rafael Camara) show one derived from their
+  surname ("CAM") instead of their full name, and no longer drop out of the Sprint Analysis
+  average chart.
+
 ## 2026-12-07
 
 ### Changed
