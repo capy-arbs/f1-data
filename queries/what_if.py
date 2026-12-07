@@ -6,6 +6,12 @@ page and lets these helpers be unit-tested independently.
 ``points`` on ``get_season_results`` includes sprint contributions via a
 LEFT JOIN on ``sprint_results`` (otherwise totals diverge from official
 standings for 2021+ seasons — see CLAUDE.md sprint-points invariant).
+
+Rows come from ``race_entries``: one per driver per race (a 1950s driver who
+drove two cars gets their best finish and the points of both). Every result
+counts, on both the original and the simulated side, so before 1991 (when
+only a driver's best results counted) the "original" totals can differ from
+the official standings; the page says so.
 """
 
 from __future__ import annotations
@@ -32,7 +38,7 @@ def get_season_results(season: int) -> pd.DataFrame:
                    res.points + COALESCE(sr.points, 0) as points,
                    res.grid,
                    c.name as constructor
-            FROM results res
+            FROM race_entries res
             JOIN races r ON res.race_id = r.race_id
             JOIN drivers d ON res.driver_id = d.driver_id
             JOIN constructors c ON res.constructor_id = c.constructor_id
@@ -73,8 +79,9 @@ def calculate_standings(results: pd.DataFrame) -> pd.DataFrame:
     as the position column.
     """
     standings = (
-        results.groupby(["driver_id", "driver_name", "code"])
+        results.groupby(["driver_id", "driver_name"])
         .agg(
+            code=("code", "first"),
             total_points=("points", "sum"),
             wins=("position", lambda x: (x == 1).sum()),
             podiums=("position", lambda x: ((x >= 1) & (x <= 3)).sum()),

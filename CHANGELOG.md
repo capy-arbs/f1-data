@@ -9,6 +9,30 @@ Fixed, Removed.
 
 ## Unreleased
 
+### Added
+- The full archive: results, qualifying (from 1994) and standings for every season since 1950,
+  not just 2022 onward. Historical driver profiles, Head-to-Head, Era Comparison, records,
+  What-If and Championship Momentum now cover every era, checked season by season against
+  the official standings.
+
+### Changed
+- Season points beside a championship position are the official totals. Until 1990 only a
+  driver's best results counted, so career totals are now labelled "Points scored", with a note.
+- In the 1950s and 60s drivers sometimes drove two cars in a race or shared one: a shared race
+  counts once, and a shared win lists both drivers on the Race Calendar.
+- The Load Data page is gone; the data refreshes itself.
+
+### Fixed
+- DNFs showed 0 for every driver, Race Breakdown never listed retirements, and withdrawn entries
+  counted as race starts.
+- 1950 to 1954 were missing about a third of their races.
+- Stewards' changes after a race (penalties, disqualifications) now update stored results and
+  standings; before, the first version stuck. This had left the 2026 final standings 2 points
+  out for Norris and Russell.
+- What-If left out drivers without a three-letter code and crashed when changing a result below
+  P20; Championship Momentum merged drivers with the same surname; a driver who changed teams
+  mid-season had that season counted twice in their cumulative wins.
+
 ## 2026-12-07
 
 ### Changed

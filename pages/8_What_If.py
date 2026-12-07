@@ -44,11 +44,15 @@ st.markdown(
     "Three tools for asking *what if?* about a season — give a driver someone else's "
     "year, replay under a different points system, or rewrite a single race result."
 )
+st.caption(
+    "Every result counts here. Until 1990 the championship only counted each driver's best "
+    "results, so for those seasons the Original table can differ from the official standings."
+)
 
 
 seasons = get_available_seasons()
 if not seasons:
-    st.warning("No data loaded. Head to **Load Data** first.")
+    st.warning("No data in the database.")
     st.stop()
 
 
@@ -210,7 +214,8 @@ with tab3:
     orig_pos = drv_row["position"]
     orig_pos_str = "DNF" if pd.isna(orig_pos) else f"P{int(orig_pos)}"
 
-    pos_options = ["DNF"] + [f"P{i}" for i in range(1, 21)]
+    field = int(season_results.loc[season_results["round"] == round_num, "position"].max())
+    pos_options = ["DNF"] + [f"P{i}" for i in range(1, max(field, len(race_drivers)) + 1)]
     # Look up the default via the value, not an offset — works regardless of
     # how pos_options is constructed and won't silently break if the order
     # ever changes (e.g. inserting "Disqualified" at the front).

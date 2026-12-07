@@ -16,7 +16,7 @@ st.title("Circuit Explorer")
 
 circuits = get_all_circuits()
 if circuits.empty:
-    st.warning("No circuit data loaded. Head to **Load Data** first.")
+    st.warning("No circuit data in the database.")
     st.stop()
 
 # Circuits that have hosted a race, plus new ones on this season's calendar

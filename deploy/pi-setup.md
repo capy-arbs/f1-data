@@ -46,7 +46,9 @@ echo 'f1dash ALL=(root) NOPASSWD: /usr/bin/systemctl restart f1-dashboard.servic
 chmod 440 /etc/sudoers.d/f1dash-restart
 visudo -c    # validate
 ```
-The timer runs every 30 min: `git pull --ff-only`, and only if HEAD moved does it reinstall deps and restart. Picks up the Mon/Wed `f1_data.db` refresh commits and any code pushes.
+The timer runs every 30 min: fetch `main`, fast-forward, and only if HEAD moved does it reinstall deps and restart. Picks up the Mon/Wed `f1_data.db` refresh commits and any code pushes.
+
+When `main` has moved, the updater first discards local changes to `f1_data.db`. The app writes to it (pit stops are fetched the first time someone opens a race), and a dirty file made `git pull` refuse, so deploys and data refreshes silently stopped (2026-12-07). The committed database is a superset, and discarded pit stops are refetched on demand. After changing the unit file, copy it to `/etc/systemd/system/` and `systemctl daemon-reload`: the timer runs the installed copy, not the one in the checkout.
 
 ## 5. Public URL via Cloudflare Tunnel
 Add an ingress rule to the existing tunnel's config (game rule untouched), then route DNS and restart:

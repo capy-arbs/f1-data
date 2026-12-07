@@ -6,6 +6,22 @@ import requests
 
 from config import API_BASE_URL, API_RATE_LIMIT_DELAY
 
+# Minimum seconds between requests. Unpaced by default (the refresh makes a
+# few dozen calls); tools/backfill.py sets it, since Jolpica's sustained limit
+# is per hour and a multi-thousand-request backfill would otherwise spend most
+# of its time in 429 backoff.
+MIN_INTERVAL = 0.0
+_last_request = 0.0
+
+
+def _paced_get(url: str) -> requests.Response:
+    global _last_request
+    wait = _last_request + MIN_INTERVAL - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    _last_request = time.monotonic()
+    return requests.get(url, timeout=30)
+
 
 def _get(endpoint: str, limit: int = 100) -> list[dict]:
     """Fetch all pages from an API endpoint, respecting rate limits.
@@ -21,7 +37,7 @@ def _get(endpoint: str, limit: int = 100) -> list[dict]:
         url = f"{API_BASE_URL}/{endpoint}.json?limit={limit}&offset={offset}"
         backoff = 2.0
         while True:
-            resp = requests.get(url, timeout=30)
+            resp = _paced_get(url)
             if resp.status_code == 429:
                 retry_after = float(resp.headers.get("Retry-After", backoff))
                 time.sleep(retry_after)

@@ -99,7 +99,31 @@ def test_dropped_race_is_removed_only_when_empty(conn, monkeypatch):
     conn.execute("INSERT INTO drivers (driver_id, given_name, family_name) VALUES ('x', 'X', 'X')")
     conn.execute("INSERT INTO constructors (constructor_id, name) VALUES ('t', 'T')")
     race4 = conn.execute("SELECT race_id FROM races WHERE round=4").fetchone()[0]
-    conn.execute("INSERT INTO results (race_id, driver_id, constructor_id, grid, position_text, points, laps, status) "
-                 "VALUES (?, 'x', 't', 1, '1', 25, 50, 'Finished')", (race4,))
+    conn.execute("INSERT INTO results (race_id, driver_id, number, constructor_id, grid, position_text, points, laps, status) "
+                 "VALUES (?, 'x', 1, 't', 1, '1', 25, 50, 'Finished')", (race4,))
     got = _load(conn, monkeypatch, [_race(1, "A", "a"), _race(2, "B", "b")])
     assert got == {1: "A", 2: "B", 4: "D"}          # empty round 3 deleted, round 4 kept (has results)
+
+
+def test_unclassified_constructor_standing_is_skipped(conn, monkeypatch):
+    # 1958 lists teams with no championship position (positionText "-").
+    _load(conn, monkeypatch, [_race(1, "A", "a")])
+    team = lambda cid, **pos: {"Constructor": {"constructorId": cid, "name": cid}, "points": "8", "wins": "1", **pos}  # noqa: E731
+    monkeypatch.setattr(loader, "fetch_constructor_standings_for_round", lambda y, r: [{"ConstructorStandings": [
+        team("vanwall", position="1"), team("porsche", positionText="-")]}])
+    loader.load_constructor_standings(conn, YEAR)
+    assert [r[0] for r in conn.execute("SELECT constructor_id FROM constructor_standings")] == ["vanwall"]
+
+
+def test_car_number_missing_is_zero():
+    # 1961 French GP: Bordeu's withdrawn entry has number "None".
+    assert loader._car_number({"number": "None"}) == 0
+    assert loader._car_number({}) == 0
+    assert loader._car_number({"number": "34"}) == 34
+
+
+def test_position_comes_from_the_classification():
+    # Jolpica numbers every car in "position"; positionText says if it was classified.
+    assert loader._classified_position({"position": "3", "positionText": "3"}) == 3
+    for text in ("R", "D", "W", "N"):
+        assert loader._classified_position({"position": "13", "positionText": text}) is None

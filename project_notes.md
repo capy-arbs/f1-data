@@ -111,7 +111,6 @@ Custom sidebar nav in `app.py` — uses `st.navigation(..., position="hidden")` 
 
 ```
 pages/
-  0_Load_Data.py                       Settings — manual data load
   1_Season_Tracker.py                  Standings (renamed in nav)
   2_Race_Breakdown.py                  Race Breakdown
   3_Head_to_Head.py                    Head-to-Head (current grid only)
@@ -270,6 +269,25 @@ Pitwall — broadcast-style dark mode. F1 red (#E10600) accent on near-black (#0
 - [x] **Jolpica pagination cap fix + 2022–2025 backfill (2026-05-07)** — discovered while spot-checking Max's career stats in the refactored Driver Profiles page: every modern season had only 5–6 rounds of `results`/`qualifying`/`sprint_results` populated. Two compounding bugs in `data/fetcher.py::_get`: (1) we requested `limit=1000` per page, but Jolpica silently caps page size at 100, so each fetch returned only ~5 races' worth of result rows; (2) the loop incremented `offset += limit` (the requested 1000) instead of the served limit (100), so the `offset >= total` exit condition tripped after one page. Fix: clamp the requested limit to 100 and advance offset by the API-echoed `served_limit`. Also added a 429 retry loop with exponential backoff after Jolpica rate-limited the backfill mid-stream. Backfilled 2022–2025 by deleting the stale `fetch_log` rows and re-running `load_season()` for each year — `INSERT OR IGNORE` filled in the missing rounds without disturbing the rows already there. Result counts went from 5–6 rounds/season to full coverage (22/22, 22/22, 24/24, 24/24). DB grew from ~544KB → ~944KB. Note: the durable `_already_fetched()` fix (so past years re-check their round counts instead of trusting fetch_log forever) is still pending.
 
 ## In Progress / Next Steps
+- [ ] **Full archive backfill (started 2026-12-07, branch `data/full-archive`).** Plan:
+  `~/.claude/plans/okay-so-i-m-glad-quirky-cosmos-*.md`. Only 2022-2026 were fully loaded;
+  1950-1954 were partial (loaded before the pagination fix), 1955 empty, 1956-2021 absent.
+  - Step 1 done: `results` keyed (race, driver, car number) for shared drives, `race_entries`
+    view, loaders upsert, fetcher pacing, `tools/migrate_results_key.py`, `tools/backfill.py`.
+    Trial on 1956: 189/189 rows, Fangio's two R1 cars both kept.
+  - Step 3 running: work DB `~/Desktop/f1-backfill/f1_data.db`, log `backfill.log` beside it,
+    8 s/request, about 7-8 h. Resumable: rerun the same command (without `--refetch`).
+  - Step 2 done (99cdc3d): queries on race_entries, official season points, What-If and label
+    fixes, Load Data page removed. Updater fix committed (82d62f6), not yet installed on the Pi.
+  - Backfill done 2026-12-07 07:29 UTC, no failed seasons (two loader fixes on the way:
+    unclassified 1958 constructor standings, car number "None" on withdrawn entries).
+  - Found and fixed: DNFs were always 0 (position stored from Jolpica's ordering field, not
+    positionText); withdrawn entries counted as starts.
+  - Verified: all 77 seasons match Jolpica (races, result rows, every driver's final standing);
+    2026 needed a refetch for a post-race 2-point Norris/Russell change. Page crawl of 40
+    season/driver scenarios: no exceptions. DB 6.6 MB, integrity ok.
+  - Next: deploy (approval), install the updater unit on the Pi. The Mon/Wed bot will have committed a newer
+    `f1_data.db` to main by then: take the backfilled DB and rerun `load_season(2026)` on it.
 - [ ] Unify pages still using "Season Tracker" / "Historical Comparison" / "Safety Stats" naming inside the page bodies (sidebar nav already renamed)
 - [ ] Standings → points accumulation chart still reads from `driver_standings.points` — needs verification that those numbers actually include sprints
 - [ ] Track outline rotation per circuit — F1.com diagrams are stylized rotations that don't match true North; would need a hand-curated rotation table per circuit.
@@ -284,6 +302,11 @@ Pitwall — broadcast-style dark mode. F1 red (#E10600) accent on near-black (#0
 - [ ] Speed trap mini-leaderboard — top 5 by `i1_speed`/`st_speed` from the laps payload
 
 ## Known Issues / To Fix
+- **Unstyled first paint (seen 2026-12-07).** Opening a page directly by URL renders it for a few
+  seconds before `app.py`'s stylesheet arrives: headings unstyled, captions at Streamlit's 0.6
+  opacity, slider values in raw brand red. axe flags contrast in that window (the "intermittent"
+  Head-to-Head / Pit Stop Records flags). Settles correctly; cause in Streamlit's render order
+  not yet found.
 - **✅ RESOLVED (2026-07-08): self-hosted on the astrova Pi behind Cloudflare Tunnel** — live at https://boxbox.playastrova.com. The Fly.io plan below was superseded by the cheaper same-architecture route (whole app on hardware we already own). See Hosting / Infrastructure above and `deploy/pi-setup.md`. **Acceptance test PASSED 2026-07-19** during the Belgian GP race — recorder connected and streamed the full race from the Pi; see the dated entry under Completed. (Egress had been pre-verified: from the Pi, `livetiming.formula1.com` responds — signalrcore negotiate 405, TLS verifies — the exact path Cloud blocked is open.)
 
   **Root cause (kept for the record) — why Cloud never worked:** CONFIRMED 2026-07-05 during a live session, the `Recorder —` line read **`thread alive: True · ws connected: False · file: 0 bytes`** with no `last_error`. The handshake **never completes** — `_is_connected` never flips and the recorder sits in its connect-wait loop. This corrected the 2026-06-28 hypothesis (that Cloud let the handshake through and only dropped frames): the socket doesn't even open. Streamlit Community Cloud blocks outbound WSS to `livetiming.formula1.com` at the network layer. The feed streamed fine locally the same day (~2 KB/s, all 22 drivers) — purely a Cloud egress restriction, not F1-side or a code bug. No app change could fix it; the fix was moving hosts. No F1TV token needed — the free-token path (`lambda: ""`) is unchanged.

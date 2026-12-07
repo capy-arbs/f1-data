@@ -12,9 +12,15 @@ WorkingDirectory=/opt/f1-dashboard
 # Mon/Wed f1_data.db refresh commits and any code pushes to main.
 # Needs privilege to restart the app unit, granted narrowly via sudoers (see
 # pi-setup.md) so f1dash can run exactly this one systemctl command.
+# The app writes to f1_data.db (pit stops are fetched the first time a race
+# is viewed), and a dirty f1_data.db makes the pull refuse, stalling every
+# deploy and data refresh. When main has moved, the committed database wins:
+# it is a superset, and discarded pit stops are refetched on demand.
 ExecStart=/bin/bash -c '\
   before=$(git rev-parse HEAD); \
-  git pull --ff-only origin main; \
+  git fetch -q origin main; \
+  if [ "$before" != "$(git rev-parse FETCH_HEAD)" ]; then git checkout -- f1_data.db; fi; \
+  git merge -q --ff-only FETCH_HEAD; \
   after=$(git rev-parse HEAD); \
   if [ "$before" != "$after" ]; then \
     /opt/f1-dashboard/.venv/bin/pip install -r requirements.txt --only-binary=:all: -q; \

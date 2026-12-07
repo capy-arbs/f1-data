@@ -5,6 +5,7 @@ import streamlit as st
 from charts.comparison_charts import career_comparison_radar, normalized_points_chart
 from config import POINT_SYSTEMS
 from db.schema import init_db
+from labels import POINTS_SCORED_NOTE
 from queries.drivers import get_all_drivers
 from queries.historical import (
     get_career_comparison,
@@ -19,7 +20,7 @@ st.title("Era Comparison")
 
 drivers = get_all_drivers()
 if not drivers:
-    st.warning("No data loaded. Head to **Load Data** first.")
+    st.warning("No data in the database.")
     st.stop()
 
 driver_options = {f"{d['given_name']} {d['family_name']}": d["driver_id"] for d in drivers}
@@ -48,7 +49,7 @@ if selected_names:
                       "total_points", "win_pct", "podium_pct", "points_per_race"]]
             .rename(columns={
                 "races": "Races", "wins": "Wins", "podiums": "Podiums", "poles": "Poles",
-                "total_points": "Points", "win_pct": "Win %", "podium_pct": "Podium %",
+                "total_points": "Points scored", "win_pct": "Win %", "podium_pct": "Podium %",
                 "points_per_race": "Pts/Race",
             }),
             hide_index=True,
@@ -56,6 +57,7 @@ if selected_names:
         )
 
         # Radar chart
+        st.caption(POINTS_SCORED_NOTE)
         fig = career_comparison_radar(comparison_df)
         st.plotly_chart(fig, use_container_width=True)
 
@@ -104,7 +106,7 @@ if not champs.empty:
 
 record_tabs = st.tabs(["Most Wins", "Most Podiums", "Most Poles", "Most Points", "Most Races", "Highest Win Rate"])
 record_types = ["most_wins", "most_podiums", "most_poles", "most_points", "most_races", "highest_win_rate"]
-record_labels = ["Wins", "Podiums", "Poles", "Points", "Races", "Win Rate (%)"]
+record_labels = ["Wins", "Podiums", "Poles", "Points scored", "Races", "Win Rate (%)"]
 
 for tab, rtype, label in zip(record_tabs, record_types, record_labels):
     with tab:

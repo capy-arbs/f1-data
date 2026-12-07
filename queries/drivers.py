@@ -6,6 +6,12 @@ sprint-race format). When summing championship totals, both must be
 included to match the official standings. The helpers here add sprint
 contributions where appropriate; race-counts and wins/podiums/poles stay
 main-race-only since those are tracked separately by F1.
+
+Counts read ``race_entries`` (one row per driver per race), not ``results``
+(one row per car): in the 1950s-60s a driver could drive two cars in a race.
+Season points are the official championship totals from ``driver_standings``;
+before 1991 only a driver's best results counted, so the sum of every result
+(``points_scored``) can be higher.
 """
 
 import pandas as pd
@@ -103,14 +109,14 @@ def get_career_stats(driver_id: str) -> dict:
         row = conn.execute(
             """
             SELECT
-                COUNT(*) as races,
+                SUM(started) as races,
                 SUM(CASE WHEN position = 1 THEN 1 ELSE 0 END) as wins,
                 SUM(CASE WHEN position <= 3 AND position IS NOT NULL THEN 1 ELSE 0 END) as podiums,
                 SUM(CASE WHEN grid = 1 THEN 1 ELSE 0 END) as poles,
                 SUM(points) as total_points,
-                SUM(CASE WHEN position IS NULL THEN 1 ELSE 0 END) as dnfs,
+                SUM(position_text IN ('R', 'N')) as dnfs,
                 MIN(CASE WHEN position IS NOT NULL THEN position END) as best_finish
-            FROM results
+            FROM race_entries
             WHERE driver_id=?
             """,
             (driver_id,),
@@ -139,19 +145,40 @@ def get_driver_seasons(driver_id: str) -> list[int]:
     return [r["season"] for r in rows]
 
 
+def official_season_points(driver_id: str) -> dict[int, float]:
+    """Championship points per season: the driver's row in the final round."""
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT ds.season, ds.points
+            FROM driver_standings ds
+            JOIN (SELECT season, MAX(round) AS final_round FROM driver_standings GROUP BY season) f
+              ON f.season = ds.season AND f.final_round = ds.round
+            WHERE ds.driver_id = ?
+            """,
+            (driver_id,),
+        ).fetchall()
+    return {r["season"]: float(r["points"]) for r in rows}
+
+
 def get_season_stats(driver_id: str) -> pd.DataFrame:
-    """Per-season breakdown for a driver. ``points`` includes sprint points."""
+    """Per-season breakdown for a driver.
+
+    ``points_scored`` is every race and sprint result added up; ``points`` is
+    the official championship total, falling back to ``points_scored`` for a
+    season with no standings row.
+    """
     with get_db() as conn:
         rows = conn.execute(
             """
             SELECT r.season,
-                   COUNT(*) as races,
+                   SUM(started) as races,
                    SUM(CASE WHEN res.position = 1 THEN 1 ELSE 0 END) as wins,
                    SUM(CASE WHEN res.position <= 3 AND res.position IS NOT NULL THEN 1 ELSE 0 END) as podiums,
                    SUM(CASE WHEN res.grid = 1 THEN 1 ELSE 0 END) as poles,
-                   SUM(res.points) as points,
-                   SUM(CASE WHEN res.position IS NULL THEN 1 ELSE 0 END) as dnfs
-            FROM results res
+                   SUM(res.points) as points_scored,
+                   SUM(res.position_text IN ('R', 'N')) as dnfs
+            FROM race_entries res
             JOIN races r ON res.race_id = r.race_id
             WHERE res.driver_id=?
             GROUP BY r.season
@@ -162,9 +189,9 @@ def get_season_stats(driver_id: str) -> pd.DataFrame:
     df = pd.DataFrame([dict(r) for r in rows])
     if df.empty:
         return df
-    sprint_by_season = _sprint_points_by_season(driver_id)
-    if sprint_by_season:
-        df["points"] = df["points"].fillna(0) + df["season"].map(sprint_by_season).fillna(0)
+    df["points_scored"] = (df["points_scored"].fillna(0)
+                           + df["season"].map(_sprint_points_by_season(driver_id)).fillna(0))
+    df["points"] = df["season"].map(official_season_points(driver_id)).fillna(df["points_scored"])
     return df
 
 
@@ -183,14 +210,14 @@ def get_head_to_head(d1: str, d2: str) -> pd.DataFrame:
                    r1.points + COALESCE(sr1.points, 0) as d1_points,
                    r2.position as d2_pos, r2.grid as d2_grid,
                    r2.points + COALESCE(sr2.points, 0) as d2_points
-            FROM results r1
-            JOIN results r2 ON r1.race_id = r2.race_id
+            FROM race_entries r1
+            JOIN race_entries r2 ON r1.race_id = r2.race_id
             JOIN races r ON r1.race_id = r.race_id
             LEFT JOIN sprint_results sr1
                    ON sr1.race_id = r1.race_id AND sr1.driver_id = r1.driver_id
             LEFT JOIN sprint_results sr2
                    ON sr2.race_id = r2.race_id AND sr2.driver_id = r2.driver_id
-            WHERE r1.driver_id=? AND r2.driver_id=?
+            WHERE r1.driver_id=? AND r2.driver_id=? AND r1.started AND r2.started
             ORDER BY r.season, r.round
             """,
             (d1, d2),
@@ -217,14 +244,19 @@ def get_season_supplements(driver_id: str) -> pd.DataFrame:
                 GROUP BY season
             ),
             driver_team_per_season AS (
-                -- DISTINCT picks one team per season; matches the original
-                -- code's `SELECT DISTINCT ... LIMIT 1` behaviour when a
-                -- driver changed teams mid-season.
-                SELECT DISTINCT r.season, c.name AS team
-                FROM results res
-                JOIN constructors c ON res.constructor_id = c.constructor_id
-                JOIN races r ON res.race_id = r.race_id
-                WHERE res.driver_id = ?
+                -- One row per season: every team the driver raced for, in
+                -- the order they first did ("Toro Rosso / Red Bull").
+                SELECT season, GROUP_CONCAT(team, ' / ') AS team
+                FROM (
+                    SELECT r.season, c.name AS team, MIN(r.round) AS first_round
+                    FROM results res
+                    JOIN constructors c ON res.constructor_id = c.constructor_id
+                    JOIN races r ON res.race_id = r.race_id
+                    WHERE res.driver_id = ?
+                    GROUP BY r.season, c.name
+                    ORDER BY r.season, first_round
+                )
+                GROUP BY season
             )
             SELECT ds.season,
                    ds.position AS champ_pos,
@@ -257,15 +289,15 @@ def get_teammate_seasons(d1: str, d2: str) -> pd.DataFrame:
                    r2.position as d2_pos, r2.grid as d2_grid,
                    r2.points + COALESCE(sr2.points, 0) as d2_points,
                    c.name as constructor
-            FROM results r1
-            JOIN results r2 ON r1.race_id = r2.race_id
+            FROM race_entries r1
+            JOIN race_entries r2 ON r1.race_id = r2.race_id
             JOIN races r ON r1.race_id = r.race_id
             JOIN constructors c ON r1.constructor_id = c.constructor_id
             LEFT JOIN sprint_results sr1
                    ON sr1.race_id = r1.race_id AND sr1.driver_id = r1.driver_id
             LEFT JOIN sprint_results sr2
                    ON sr2.race_id = r2.race_id AND sr2.driver_id = r2.driver_id
-            WHERE r1.driver_id=? AND r2.driver_id=?
+            WHERE r1.driver_id=? AND r2.driver_id=? AND r1.started AND r2.started
               AND r1.constructor_id = r2.constructor_id
             ORDER BY r.season, r.round
             """,

@@ -18,6 +18,28 @@ from data.fetcher import (
 )
 
 
+def _set_all(*cols: str) -> str:
+    """SET clause for an upsert: refetches overwrite (steward changes land)."""
+    return ", ".join(f"{c}=excluded.{c}" for c in cols)
+
+
+def _classified_position(res: dict) -> int | None:
+    """Finishing position, or None when not classified. Jolpica numbers every
+    car in ``position`` (retirements included, for ordering); ``positionText``
+    is the classification: a number, or R (retired), D (disqualified),
+    W (withdrew, did not start), N (not classified)."""
+    text = str(res.get("positionText", ""))
+    return int(text) if text.isdigit() else None
+
+
+def _car_number(res: dict) -> int:
+    """Car number, part of the results key. 0 when the source has none: a few
+    withdrawn entries (1961 French GP, Bordeu) come back as "None". Not NULL:
+    SQLite treats NULLs as distinct, so refreshes would duplicate the row."""
+    number = str(res.get("number", ""))
+    return int(number) if number.isdigit() else 0
+
+
 def _already_fetched(conn, endpoint: str, season: int, round_num: int = 0) -> bool:
     """Check if we already have data for this endpoint/season/round."""
     row = conn.execute(
@@ -171,19 +193,24 @@ def load_results(conn, year: int):
             _upsert_driver(conn, res["Driver"])
             _upsert_constructor(conn, res["Constructor"])
             fl = res.get("FastestLap", {})
-            pos = res.get("position")
+            pos = _classified_position(res)
             conn.execute(
-                "INSERT OR IGNORE INTO results "
-                "(race_id, driver_id, constructor_id, grid, position, position_text, "
+                "INSERT INTO results "
+                "(race_id, driver_id, number, constructor_id, grid, position, position_text, "
                 "points, laps, status, time_millis, time_text, "
                 "fastest_lap_rank, fastest_lap_time, fastest_lap_speed) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(race_id, driver_id, number) DO UPDATE SET "
+                + _set_all("constructor_id", "grid", "position", "position_text", "points",
+                              "laps", "status", "time_millis", "time_text", "fastest_lap_rank",
+                              "fastest_lap_time", "fastest_lap_speed"),
                 (
                     race_id,
                     res["Driver"]["driverId"],
+                    _car_number(res),
                     res["Constructor"]["constructorId"],
                     int(res.get("grid", 0)),
-                    int(pos) if pos and pos.isdigit() else None,
+                    pos,
                     res.get("positionText"),
                     float(res.get("points", 0)),
                     int(res.get("laps", 0)),
@@ -222,9 +249,11 @@ def load_qualifying(conn, year: int):
             _upsert_driver(conn, qr["Driver"])
             _upsert_constructor(conn, qr["Constructor"])
             conn.execute(
-                "INSERT OR IGNORE INTO qualifying "
+                "INSERT INTO qualifying "
                 "(race_id, driver_id, constructor_id, position, q1, q2, q3) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(race_id, driver_id) DO UPDATE SET "
+                + _set_all("constructor_id", "position", "q1", "q2", "q3"),
                 (
                     race_id,
                     qr["Driver"]["driverId"],
@@ -264,18 +293,21 @@ def load_sprint_results(conn, year: int):
         for res in s.get("SprintResults", []):
             _upsert_driver(conn, res["Driver"])
             _upsert_constructor(conn, res["Constructor"])
-            pos = res.get("position")
+            pos = _classified_position(res)
             conn.execute(
-                "INSERT OR IGNORE INTO sprint_results "
+                "INSERT INTO sprint_results "
                 "(race_id, driver_id, constructor_id, grid, position, position_text, "
                 "points, laps, status, time_text) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(race_id, driver_id) DO UPDATE SET "
+                + _set_all("constructor_id", "grid", "position", "position_text", "points",
+                              "laps", "status", "time_text"),
                 (
                     race_id,
                     res["Driver"]["driverId"],
                     res["Constructor"]["constructorId"],
                     int(res.get("grid", 0)),
-                    int(pos) if pos and str(pos).isdigit() else None,
+                    pos,
                     res.get("positionText"),
                     float(res.get("points", 0)),
                     int(res.get("laps", 0)),
@@ -441,9 +473,11 @@ def load_driver_standings(conn, year: int):
                 if pos is None:
                     continue  # Driver didn't participate this round
                 conn.execute(
-                    "INSERT OR IGNORE INTO driver_standings "
+                    "INSERT INTO driver_standings "
                     "(season, round, driver_id, constructor_id, position, points, wins) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    "VALUES (?, ?, ?, ?, ?, ?, ?) "
+                    "ON CONFLICT(season, round, driver_id) DO UPDATE SET "
+                    + _set_all("constructor_id", "position", "points", "wins"),
                     (
                         year,
                         round_num,
@@ -460,7 +494,7 @@ def load_driver_standings(conn, year: int):
     if failed_rounds > 0:
         # Some rounds failed — leave the season unmarked so the next refresh
         # retries the whole set. Partial data is preserved by the per-round
-        # commits above; INSERT OR IGNORE handles dedup on the next run.
+        # commits above; the upsert handles dedup on the next run.
         print(
             f"INFO: {failed_rounds}/{total_rounds} rounds failed for "
             f"driver_standings({year}); not marking as fetched",
@@ -493,10 +527,14 @@ def load_constructor_standings(conn, year: int):
         for sl in standings_lists:
             for cs in sl.get("ConstructorStandings", []):
                 _upsert_constructor(conn, cs["Constructor"])
+                if "position" not in cs:
+                    continue  # unclassified (positionText "-"), e.g. 1958 Porsche
                 conn.execute(
-                    "INSERT OR IGNORE INTO constructor_standings "
+                    "INSERT INTO constructor_standings "
                     "(season, round, constructor_id, position, points, wins) "
-                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    "VALUES (?, ?, ?, ?, ?, ?) "
+                    "ON CONFLICT(season, round, constructor_id) DO UPDATE SET "
+                    + _set_all("position", "points", "wins"),
                     (
                         year,
                         round_num,

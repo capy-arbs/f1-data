@@ -150,3 +150,25 @@ def test_falls_back_to_default_backoff_when_no_retry_after_header(monkeypatch):
 
     # Default backoff is 2.0s per the code.
     assert 2.0 in sleeps
+
+
+def test_min_interval_paces_requests(monkeypatch):
+    """The backfill sets MIN_INTERVAL; each request waits out the remainder."""
+    clock = [100.0]
+    sleeps = []
+
+    def fake_sleep(s):
+        sleeps.append(round(s, 3))
+        clock[0] += s
+
+    monkeypatch.setattr(fetcher.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(fetcher.time, "sleep", fake_sleep)
+    monkeypatch.setattr(fetcher, "_last_request", 0.0)
+    monkeypatch.setattr(fetcher, "MIN_INTERVAL", 8.0)
+    monkeypatch.setattr(fetcher, "API_RATE_LIMIT_DELAY", 0.5)
+    pages = iter([_page(total=2, served_limit=1, items=[{"id": "a"}]),
+                  _page(total=2, served_limit=1, items=[{"id": "b"}])])
+    monkeypatch.setattr(fetcher.requests, "get", lambda url, timeout=None: _StubResponse(next(pages)))
+
+    assert len(fetcher._get("x")) == 2
+    assert sleeps == [0.5, 7.5]          # page delay, then the pacing remainder
