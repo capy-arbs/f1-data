@@ -75,7 +75,7 @@ def _layout(fig: go.Figure, df: pd.DataFrame, y_title: str) -> None:
         legend=dict(orientation="h", yref="container", yanchor="bottom", y=0, xanchor="left", x=0,
                     groupclick="togglegroup", tracegroupgap=12),
         hovermode="closest",
-        hoverlabel=dict(font_size=12, align="left"),
+        hoverlabel=dict(align="left"),
     )
 
 

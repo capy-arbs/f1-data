@@ -9,6 +9,22 @@ Fixed, Removed.
 
 ## Unreleased
 
+### Fixed
+- Chart hover labels are larger and full contrast; they were small, faint text.
+- Race Breakdown: Grid vs Finish puts P1 at the top and shows every starter, with retirements
+  in an NC column and pit-lane starts in a PIT column.
+- Race Breakdown: cars still running at the flag but too far behind to be classified are
+  listed as "Not classified" rather than as retirements.
+
+### Changed
+- Race Breakdown: pit stops are ordered by finishing position instead of alphabetically.
+- The Circuit Map page is now Circuit Explorer.
+
+### Removed
+- The What-If Simulator page and its Play section in the sidebar.
+- Circuit Explorer: the track outline and the location map fallback. Matching outlines to
+  circuits was unreliable.
+
 ## 2026-12-07 (archive)
 
 ### Added

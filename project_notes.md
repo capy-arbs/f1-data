@@ -83,14 +83,13 @@ The Home/Live Race page shows a "data may be stale" warning when a completed rac
 - **NumPy** — explicit dependency for `queries/strike.py`'s linear-fit pace solver
 - **Jolpica API** — historical F1 data (Ergast successor; 1950–present)
 - **FastF1** — Python library that taps F1's own SignalR timing feed (same source the broadcast uses). Free, community-maintained. Swapped in 2026-05-23 after OpenF1 gated live-session data behind a paid tier.
-- **bacinger/f1-circuits** (MIT) — GeoJSON track outlines for the Circuit Explorer
 
 ## Architecture
 
 Layered, one job each:
 
 ```
-data/      raw fetch + persistence (Jolpica REST + FastF1 live + GeoJSON)
+data/      raw fetch + persistence (Jolpica REST + FastF1 live)
 queries/   pure SQL/compute helpers — no Streamlit, no I/O beyond the DB
 charts/    Plotly figure builders — take DataFrames in, return Figures out
 views/     shared page renderers used by more than one page (e.g. Driver Profiles and Historical Driver Profiles both call into views/driver_profile.py with different driver lists + titles)
@@ -102,8 +101,6 @@ Two distinct data feeds:
 - `data/live.py` — wraps FastF1's session model with `@st.cache_data` per endpoint (TTLs 10–600s). Shapes DataFrames to match the previous OpenF1 column contracts so downstream consumers (queries/strike.py, pages/14_Live_Race.py) didn't need changes.
 
 Time-to-Strike compute lives in `queries/strike.py` as a pure function returning a `StrikeResult` dataclass. The Live Race page renders the dataclass; nothing in the math layer knows about Streamlit. The solver is degradation-aware — it fits a line over recent clean laps to recover each driver's base pace + per-lap deg slope, then walks forward lap by lap until cumulative pace advantage covers the gap. Collapses to the old flat `ceil(gap/Δpace)` when slopes are 0.
-
-Track outlines live in `data/track_geojson.py` — fetches from the bacinger repo at runtime, cached.
 
 Custom sidebar nav in `app.py` — uses `st.navigation(..., position="hidden")` for routing only, then renders the actual sidebar with `st.expander` per group so groups can collapse. CSS layered on top hides Streamlit's auto-rendered nav and applies the Pitwall theme.
 
@@ -117,7 +114,6 @@ pages/
   4_Historical.py                      Era Comparison (renamed in nav)
   5_Circuit_Map.py                     Circuit Explorer
   6_Driver_Profiles.py                 Driver Profiles (current grid only)
-  8_What_If.py                         What-If Simulator (3 tabs)
   9_Race_Calendar.py                   Race Calendar
   11_Sprint_Analysis.py                Sprint Analysis
   14_Live_Race.py                      Live Race (default landing page)
@@ -133,7 +129,6 @@ Sidebar groups (defined in app.py):
 - **This Season**: Standings, Race Calendar, Race Breakdown, Sprint Analysis, Championship Momentum
 - **Drivers**: Driver Profiles, Head-to-Head
 - **Circuits**: Circuit Map
-- **Play**: What-If Simulator
 - **Records & History**: Historical Driver Profiles, Historical Head-to-Head, Era Comparison, Pit Stop Records, Lap Time Evolution
 - **Settings**: Load Data
 
@@ -157,7 +152,6 @@ data/
   loader.py                    Fetch -> transform -> insert orchestration; _parse_pit_duration handles M:SS.mmm
   normalizer.py                Cross-era point system recalculation
   live.py                      FastF1 live-timing wrapper (cached per endpoint)
-  track_geojson.py             bacinger/f1-circuits track outline fetcher
 
 queries/
   standings.py                 Season standings & progression
@@ -167,7 +161,6 @@ queries/
   circuits.py                  Circuit data and race history
   strike.py                    Time-to-Strike compute (pure, framework-free)
   sprint.py                    Sprint Analysis queries — sprint-only leaderboard
-  what_if.py                   What-If Simulator queries — season results, standings recalculation
 
 charts/
   season_charts.py             Position progression, points accumulation; team-grouped hovers
@@ -175,7 +168,6 @@ charts/
   comparison_charts.py         H2H bars, cumulative wins, radar charts
   live_charts.py               Stint Gantt, pace trace, gap evolution
   sprint_charts.py             Sprint points leaderboard, sprint-vs-race comparison
-  what_if_charts.py            Standings comparison, position-change bars
 
 views/
   driver_profile.py            Shared renderer for Driver Profiles + Historical Driver Profiles
@@ -190,7 +182,6 @@ pages/                         16 Streamlit pages (see Pages section)
 - **F1 live timing — two endpoints, both `livetiming.formula1.com`:**
   - **SignalR Core websocket** (`wss://.../signalrcore`) — the genuinely-live feed, used during an on-track session via `data/f1_signalr.py`. Streams unauthenticated for the core timing topics (see the 2026-06-26/28 Completed entry).
   - **Static `.jsonStream` archive** (`/static/...`) — per-session delta logs, polled by `data/f1_live_client.py`. **Only published after a session finishes archiving**, so this is the post-session replay, not live.
-- **bacinger/f1-circuits** (GitHub) — MIT-licensed GeoJSON track outlines. Files named `{country_code}-{year}.geojson`. Mapped from our `circuit_id` via a hardcoded table in `data/track_geojson.py`, with a lat/lng nearest-neighbor fallback for unmapped IDs.
 
 Both feeds are unaffiliated with Formula 1.
 
@@ -248,6 +239,8 @@ Pitwall — broadcast-style dark mode. F1 red (#E10600) accent on near-black (#0
 - [x] Position movement strip — "Up: VER +3 (P12→P9)" / "Down: ALO -2 (P5→P7)" over the last 5 minutes (2026-05-06)
 - [x] DRS naming retired — under 2026 regs DRS is replaced by manual override mode + active aero. Constant renamed `DRS_THRESHOLD_S` → `PROXIMITY_THRESHOLD_S`; verdict text updated. (2026-05-06)
 - [x] Removed misleading start/finish marker from circuit outlines — bacinger GeoJSON doesn't encode start/finish, so the marker on coords[0] was random per circuit (2026-05-05)
+- [x] Removed the What-If Simulator page and the Play nav group (2026-12-07)
+- [x] Removed track outlines and the bacinger/f1-circuits dependency from the Circuit Explorer: the circuit_id → GeoJSON mapping kept picking the wrong layout (2026-12-07)
 - [x] Documentation refresh — README + CLAUDE.md (project-local) + project_notes.md created/updated
 - [x] Cron shift to 06:13 UTC after the Mon-of-week-of-2026-05-06 GitHub runner-pool flake (top-of-hour cron contention)
 - [x] **QA punch list (2026-05-06):**
@@ -291,13 +284,10 @@ Pitwall — broadcast-style dark mode. F1 red (#E10600) accent on near-black (#0
     `f1_data.db` to main by then: take the backfilled DB and rerun `load_season(2026)` on it.
 - [ ] Unify pages still using "Season Tracker" / "Historical Comparison" / "Safety Stats" naming inside the page bodies (sidebar nav already renamed)
 - [ ] Standings → points accumulation chart still reads from `driver_standings.points` — needs verification that those numbers actually include sprints
-- [ ] Track outline rotation per circuit — F1.com diagrams are stylized rotations that don't match true North; would need a hand-curated rotation table per circuit.
-- [ ] Equal-area projection for track outlines — currently uses raw lng/lat, which Mercator-squashes high-latitude tracks (Silverstone, Spa, Zandvoort) horizontally by ~30-40%. Easy fix: multiply X by `cos(latitude)`.
 - [ ] **Live track map** — show driver positions on the track in real time, like F1's broadcast graphics. FastF1's `session.pos_data` provides X/Y/Z coordinates per driver at ~3-4 Hz. Phased approach:
   - Phase 1: snapshot map. Read pos_data after each refresh, plot dots per driver. Track outline derived from accumulated location points (the racing line traces it). ~80 LoC.
   - Phase 2: smooth animation between samples (Plotly animation frames or fast refresh loop).
   - Phase 3: calibrated overlay on the bacinger track outline. Requires per-circuit transformation matrix to map FastF1's local meters → bacinger's lat/lng. Could also be derived automatically by bounding-box alignment.
-- [ ] Start/finish marker on track outlines — bacinger GeoJSON doesn't encode where start/finish is, so we can't reliably mark it. Removed the misleading marker from coords[0] for now. To put it back accurately we'd need either: (a) hand-curated index per circuit, or (b) use FastF1 position data to find the actual timing line.
 - [ ] More live-race widgets: pit-window predictor, undercut/overcut calculator. (Note: under 2026 regs DRS is gone — overtaking uses manual override mode + active aero. No technical "within 1 second" trigger anymore.)
 - [ ] Team radio playback — FastF1 doesn't expose team radio directly; would need to scrape F1's audio archive or wait for FastF1 to add it
 - [ ] Speed trap mini-leaderboard — top 5 by `i1_speed`/`st_speed` from the laps payload
@@ -315,8 +305,6 @@ Pitwall — broadcast-style dark mode. F1 red (#E10600) accent on near-black (#0
   **Prior plan (NOT taken — Fly.io):** a deep-research run ranked Fly.io top and a $5–7/mo VPS as runner-up. We went with the astrova Pi instead: $0, hardware on hand, and the game's existing Cloudflare Tunnel gave a public URL for one extra ingress line. Fly remains the fallback if the Pi is ever retired — `deploy/pi-setup.md` documents the portable systemd setup, and the same Docker-less approach maps onto a VPS.
 - **No watchdog for a stalled-but-alive SignalR connection (found 2026-07-19, Belgian GP race)** — mid-race the websocket went half-dead: `ws_connected: True` but the recording file frozen at its last byte for ~5 min, so the mtime freshness gate marked the recording stale and parsed rows dropped to zero (the page would look frozen/empty). Recovery only happened because the thread eventually died and the next `ensure_recording` call started a fresh recorder (~9 min total outage, self-recovered). Fix idea for `data/f1_signalr.py`: if the recording file mtime goes stale while the thread still reports alive, proactively kill the client and reconnect. Also worth a look: the P2→P1 pair's gap often isn't computable live ("No live gap data yet") and `position` lags `intervals` slightly.
 - **Tail-reader fix (2026-11-29) not yet seen running on the Pi** — pushed mid-race, but `astrova-pi` was offline on the tailnet (node key expired, last seen ~2026-11-16), so the deploy and the tick times on Pi hardware could not be checked. Re-auth the node from the Tailscale admin page, then confirm with `journalctl -u f1-dashboard-update` and a live session. Two follow-ups: (1) the replay over parsed entries (`_build_state` and friends) is still linear in session length, now ~0.3s at 90 min and small, but not constant; (2) with incremental parsing, the recorder could append instead of truncating on reconnect (keeps race history across F1's socket resets, which matters to Time-to-Strike pace). That was reverted at the 2026 Hungarian GP for the old re-parse cost and has not been retried live.
-- **Track outline rotations** — orientations are geographically correct (North up) but don't match F1.com's stylized diagrams. Deferred — would need per-circuit rotation table.
-- **Track outline aspect at high latitudes** — Mercator squash. See above.
 - **Auto-refresh action** doesn't refresh `pit_stops` for new races. Pit stops are lazy-loaded by the Race Breakdown page on first visit per race (Jolpica returns them per round, not per season). Cold-start visitors hit a small delay.
 - **Past race breakdowns load slowly** the first time — they hit Jolpica synchronously to lazy-fetch pit stops. Subsequent visits are instant.
 

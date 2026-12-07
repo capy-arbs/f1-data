@@ -27,7 +27,7 @@ standings and results come from Jolpica.
 ## Key Patterns & Conventions
 
 ### Sprint points are in a separate table
-`results.points` is **main-race only**. Sprint points live in `sprint_results.points`. Anywhere we sum points for a championship total — career stats, season stats, momentum totals, head-to-head, teammate-points, What-If simulations — we have to UNION with `sprint_results` or the totals don't match the official standings. This has bitten us repeatedly (incident history in `project_notes.md`). Helpers in `queries/drivers.py`:
+`results.points` is **main-race only**. Sprint points live in `sprint_results.points`. Anywhere we sum points for a championship total — career stats, season stats, momentum totals, head-to-head, teammate-points — we have to UNION with `sprint_results` or the totals don't match the official standings. This has bitten us repeatedly (incident history in `project_notes.md`). Helpers in `queries/drivers.py`:
 - `_sprint_points_total(driver_id)` — career-long sprint points
 - `_sprint_points_by_season(driver_id)` — per-year dict
 
@@ -39,14 +39,14 @@ the early decades break naive queries:
 - **Shared drives.** Until the mid-60s a driver could drive two cars in one race, and two drivers
   could share a car (both credited with the finish, points split). `results` is one row per
   **car**, keyed `(race_id, driver_id, number)`. Anything that means "a driver's race" (starts,
-  win rate, head-to-head joins, What-If) reads the **`race_entries` view**: one row per (race,
+  win rate, head-to-head joins) reads the **`race_entries` view**: one row per (race,
   driver), best finish, points of every car summed, grid 0 as NULL. Read `results` directly only
   for car-level detail (a race's classification, fastest laps). A shared win has two P1 rows.
 - **Dropped scores.** Until 1990 only a driver's best N results counted toward the title, so
   summing `results.points` overshoots the official total (1988: Prost scored 105, counted 87).
   Season totals shown beside a championship position come from `driver_standings`
   (`queries/drivers.py::official_season_points`); career sums are labelled "Points scored" with
-  `labels.POINTS_SCORED_NOTE`. What-If counts every result on both sides, and says so.
+  `labels.POINTS_SCORED_NOTE`.
 
 Most pre-2000 drivers have no three-letter `code`: label through `labels.driver_codes`, never by
 grouping on `code` (pandas drops NULL keys).
@@ -148,7 +148,7 @@ numeric prefixes on page files **do not route**.
 - **Records & History** group: full archive via `get_all_drivers()`. Same rendering, different filter.
 
 ## Development & CI
-- **Tests:** `pytest` (config in `pyproject.toml`, `testpaths = ["tests"]`). Suite covers the sprint-points invariant (incl. `what_if.get_season_results` and `historical.get_normalized_season_points`), the Time-to-Strike solver, the Jolpica fetcher pagination, the timing parsers (`_parse_gap`, `_normalize_stints`, `_stint_boundaries`, retired-driver classification), the SignalR record format and replay through the parsers against a real captured P2 sample (`tests/test_signalr.py`), `FeedState` parity, and Box-Box Live (`tests/test_live_*.py`, `tests/test_replays.py`, `tests/test_view_model.py`). `tests/test_strike_backtest.py` gates Time-to-Strike on outcomes against the saved Abu Dhabi recording (`F1_RECORDINGS_DIR`, default `~/Desktop/f1-recordings`) and skips without it, so run it locally before changing `queries/strike.py` thresholds; CI can't.
+- **Tests:** `pytest` (config in `pyproject.toml`, `testpaths = ["tests"]`). Suite covers the sprint-points invariant (incl. `historical.get_normalized_season_points`), the Time-to-Strike solver, the Jolpica fetcher pagination, the timing parsers (`_parse_gap`, `_normalize_stints`, `_stint_boundaries`, retired-driver classification), the SignalR record format and replay through the parsers against a real captured P2 sample (`tests/test_signalr.py`), `FeedState` parity, and Box-Box Live (`tests/test_live_*.py`, `tests/test_replays.py`, `tests/test_view_model.py`). `tests/test_strike_backtest.py` gates Time-to-Strike on outcomes against the saved Abu Dhabi recording (`F1_RECORDINGS_DIR`, default `~/Desktop/f1-recordings`) and skips without it, so run it locally before changing `queries/strike.py` thresholds; CI can't.
 - **Lint:** `ruff check .` — rule selection and deliberate ignores live in `pyproject.toml`. `ruff check --fix .` auto-fixes most issues.
 - **CI:** `.github/workflows/test.yml` runs ruff + pytest on every push/PR (Python 3.11). The Pi auto-deploys `main` within ~30 min of a push, so this gate is the only thing between a bad commit and prod — keep it green. Dev tooling is in `requirements-dev.txt` (not installed on the Pi).
 - **Changelog:** every user-facing change adds a line under `## Unreleased` in `CHANGELOG.md` in the same commit; on push, retitle that section with the date. Docs-only and bot data refreshes are not listed.

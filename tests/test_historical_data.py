@@ -51,8 +51,8 @@ def db(monkeypatch):
     def fake_get_db():
         yield conn
 
-    from queries import circuits, drivers, historical, what_if
-    for mod in (circuits, drivers, historical, what_if):
+    from queries import circuits, drivers, historical
+    for mod in (circuits, drivers, historical):
         monkeypatch.setattr(mod, "get_db", fake_get_db)
     return conn
 
@@ -106,14 +106,6 @@ def test_season_supplements_one_row_per_season_with_every_team(db):
     from queries.drivers import get_season_supplements
     sup = get_season_supplements("fangio")
     assert sup.to_dict("records") == [{"season": 1956, "champ_pos": 2, "team": "Ferrari / Maserati"}]
-
-
-def test_what_if_keeps_drivers_without_a_code(db):
-    from queries.what_if import calculate_standings, get_season_results
-    results = get_season_results(1956)
-    assert len(results) == 7                     # one row per driver per race
-    standings = calculate_standings(results)
-    assert list(standings["driver_id"])[:3] == ["moss", "fangio", "musso"]
 
 
 def test_momentum_and_normalization(db):

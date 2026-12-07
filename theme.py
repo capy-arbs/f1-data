@@ -36,6 +36,11 @@ def root_css() -> str:
 
 PLOTLY_TEMPLATE = "boxbox"
 
+# Streamlit's chart theme merges over the template's layout (faint 12px hover
+# text), so app.py also applies this on each figure's own layout.
+HOVERLABEL = dict(bgcolor=TOKENS["surface"], bordercolor=TOKENS["line"],
+                  font=dict(family=TOKENS["font-ui"], color=TOKENS["text"], size=14))
+
 _template = go.layout.Template(pio.templates["plotly_dark"])
 _axis = dict(gridcolor=TOKENS["line"], zerolinecolor=TOKENS["line"], linecolor=TOKENS["line"])
 _template.layout.update(
@@ -46,8 +51,7 @@ _template.layout.update(
     yaxis=_axis,
     polar=dict(bgcolor=TOKENS["bg"], angularaxis=dict(gridcolor=TOKENS["line"]),
                radialaxis=dict(gridcolor=TOKENS["line"])),
-    hoverlabel=dict(bgcolor=TOKENS["surface"], bordercolor=TOKENS["line"],
-                    font=dict(family=TOKENS["font-ui"], color=TOKENS["text"])),
+    hoverlabel=HOVERLABEL,
     legend=dict(bgcolor="rgba(0,0,0,0)"),
 )
 pio.templates[PLOTLY_TEMPLATE] = _template

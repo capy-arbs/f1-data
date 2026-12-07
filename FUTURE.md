@@ -10,7 +10,4 @@ Non-urgent ideas and deferred work. Immediate bugs and tasks go in issues/commit
 - **Live track map** — driver dots on the racing line via FastF1's `session.pos_data`. Phased plan in `project_notes.md`.
 - **Pit-window predictor** — best lap to pit given tire age + traffic.
 - **Undercut/overcut calculator.**
-- **Equal-area projection** for track outlines (fix Mercator squash at high latitude).
-- **Per-circuit rotation table** to match F1.com's stylized track diagrams.
-- **Accurate start/finish marker** on track outlines (bacinger GeoJSON doesn't encode the line — needs a hand-curated index per circuit or FastF1 position data).
 - **Team radio playback** — FastF1 doesn't expose it; would need to scrape F1's audio archive or wait for FastF1 support.

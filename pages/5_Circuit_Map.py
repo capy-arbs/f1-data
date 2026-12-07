@@ -1,11 +1,10 @@
-"""Circuit Explorer — track outline view, race history, decade summaries."""
+"""Circuit Explorer — race history, decade summaries."""
 
 import plotly.graph_objects as go
 import streamlit as st
 
 from config import COLOR_ACCENT, PLOTLY_TEMPLATE
 from data.circuit_facts import FIRST_GRAND_PRIX
-from data.track_geojson import get_track_outline
 from db.connection import get_db
 from db.schema import init_db
 from queries.circuits import get_all_circuits, get_circuit_history
@@ -73,80 +72,6 @@ col1.metric("F1 Races Held", int(circuit["race_count"]),
 col2.metric("First F1 Race", int(circuit["first_race"]) if circuit["first_race"] else "N/A")
 col3.metric("Latest F1 Race", int(circuit["last_race"]) if circuit["last_race"] else "N/A")
 
-
-# -- Track outline view --------------------------------------------------
-# Renders the actual track shape as a Plotly line plot, F1.com-style:
-# clean SVG-like outline on the dark theme, no map background, equal
-# aspect ratio so the geometry isn't squished. GeoJSON sourced from the
-# bacinger/f1-circuits repo (MIT licensed).
-
-st.subheader("Track outline")
-outline = get_track_outline(
-    circuit["circuit_id"],
-    lat=circuit.get("lat"),
-    lng=circuit.get("lng"),
-)
-
-if outline:
-    coords = outline["coords"]
-    props = outline.get("props", {})
-    lngs = [c[0] for c in coords]
-    lats = [c[1] for c in coords]
-
-    fig = go.Figure()
-    # Subtle "shadow" trace under the main line for a touch of depth.
-    fig.add_trace(go.Scatter(
-        x=lngs, y=lats, mode="lines",
-        line=dict(color="rgba(225, 6, 0, 0.18)", width=18),
-        hoverinfo="skip", showlegend=False,
-    ))
-    # The track itself. No start/finish marker — the bacinger GeoJSON
-    # files don't encode where the start/finish line is; LineStrings just
-    # begin wherever the author drew them from. A marker on coords[0]
-    # would be inaccurate per-circuit.
-    fig.add_trace(go.Scatter(
-        x=lngs, y=lats, mode="lines",
-        line=dict(color=COLOR_ACCENT, width=4, shape="spline"),
-        hoverinfo="skip", showlegend=False,
-    ))
-
-    fig.update_xaxes(visible=False)
-    fig.update_yaxes(visible=False, scaleanchor="x", scaleratio=1)
-    fig.update_layout(
-        template=PLOTLY_TEMPLATE,
-        height=520,
-        margin=dict(t=10, b=10, l=10, r=10),
-        showlegend=False,
-    )
-    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
-
-    # Surface track metadata from the GeoJSON properties.
-    meta_cols = st.columns(3)
-    if props.get("length"):
-        meta_cols[0].caption(f"**Track length:** {props['length']} m")
-    if props.get("opened"):
-        meta_cols[1].caption(f"**Opened:** {props['opened']}")
-    if props.get("firstgp"):
-        meta_cols[2].caption(f"**First GP:** {props['firstgp']}")
-else:
-    # Track outline data not available — fall back to a quick OSM map view
-    # so users still get a sense of location without the empty state.
-    if circuit["lat"] and circuit["lng"]:
-        st.caption("No track outline available for this circuit — showing location on a map instead.")
-        fig = go.Figure(go.Scattermapbox(
-            lat=[circuit["lat"]], lon=[circuit["lng"]],
-            mode="markers",
-            marker=dict(size=14, color=COLOR_ACCENT, opacity=0.9),
-            hovertext=[circuit["name"]], hoverinfo="text",
-        ))
-        fig.update_layout(
-            mapbox=dict(style="open-street-map",
-                        center=dict(lat=circuit["lat"], lon=circuit["lng"]), zoom=14),
-            height=420,
-            margin=dict(t=10, b=0, l=0, r=0),
-            showlegend=False,
-        )
-        st.plotly_chart(fig, use_container_width=True)
 
 with get_db() as conn:
     wiki = conn.execute(
