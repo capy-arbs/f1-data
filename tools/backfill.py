@@ -18,7 +18,10 @@ import argparse
 import sqlite3
 import sys
 import time
+import traceback
 from datetime import UTC, datetime
+
+import requests
 
 from data import fetcher
 from data.loader import load_season
@@ -77,14 +80,19 @@ def main() -> None:
             try:
                 load_season(conn, year)
                 break
-            except Exception as e:  # network or API error: retry this season after a pause
+            except requests.RequestException as e:  # network or API trouble: pause and retry
                 conn.rollback()
                 _log(f"{year} attempt {attempt} failed: {e!r}")
                 time.sleep(120 * attempt)
+            except Exception:  # a data shape the loader doesn't handle: retrying won't help
+                conn.rollback()
+                _log(f"{year} FAILED:\n{traceback.format_exc()}")
+                failed.append(year)
+                break
         else:
             failed.append(year)
-            continue
-        _log(f"{year} {_counts(conn, year)}")
+        if year not in failed:
+            _log(f"{year} {_counts(conn, year)}")
     _log(f"done; failed seasons: {failed or 'none'}")
     sys.exit(1 if failed else 0)
 
