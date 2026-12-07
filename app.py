@@ -182,10 +182,7 @@ GROUPS: list[tuple[str, list[st.Page]]] = [
         st.Page("pages/3_Head_to_Head.py", title="Head-to-Head"),
     ]),
     ("Circuits", [
-        st.Page("pages/5_Circuit_Map.py", title="Circuit Map"),
-    ]),
-    ("Play", [
-        st.Page("pages/8_What_If.py", title="What-If Simulator"),
+        st.Page("pages/5_Circuit_Map.py", title="Circuit Explorer"),
     ]),
     ("Records & History", [
         st.Page("pages/18_Driver_Profiles_Historical.py", title="Historical Driver Profiles"),

@@ -47,10 +47,7 @@ A "closest battles" leaderboard runs the same calculation across every adjacent 
 - **Head-to-Head** — Compare two current drivers across careers, seasons, teammate stints.
 
 ### Circuits
-- **Circuit Map** — F1.com-style track outlines (via the open-source bacinger/f1-circuits GeoJSON dataset), race history, and per-circuit records. Current/Past picker above the dropdown.
-
-### Play
-- **What-If Simulator** — Three thought experiments: give one driver another driver's whole season; replay a season under any historical points system; or override a single race's result and watch the standings cascade.
+- **Circuit Explorer** — Race history and per-circuit records. Current/Past picker above the dropdown.
 
 ### Records & History
 - **Historical Driver Profiles** — Full archive of every driver in the database.
@@ -66,7 +63,7 @@ A "closest battles" leaderboard runs the same calculation across every adjacent 
 Layered, each with one job:
 
 ```
-data/      raw fetch + persistence (Jolpica REST + FastF1 live + GeoJSON)
+data/      raw fetch + persistence (Jolpica REST + FastF1 live)
 queries/   pure SQL/compute helpers — no Streamlit, no I/O beyond the DB
 charts/    Plotly figure builders — no I/O at all, take DataFrames in, return Figures out
 views/     shared page renderers used by more than one page
@@ -86,15 +83,12 @@ Two distinct data feeds live in `data/`:
 
 The Time-to-Strike compute helpers live in `queries/strike.py` as a pure function returning a `StrikeResult` dataclass with verdict text, confidence label, and a `notes[]` list of factors; nothing in the math layer knows about the UI.
 
-Track outlines come from the [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) GeoJSON repo (MIT licensed) — fetched on demand and cached.
-
 ## Data sources
 
 - **[Jolpica API](https://api.jolpi.ca/ergast/f1)** — historical F1 data, 1950 to present. Ergast successor with the same response shape.
 - **F1 live timing** (`livetiming.formula1.com`) — the SignalR websocket (the genuinely-live feed the broadcast uses). **[FastF1](https://github.com/theOehrly/Fast-F1)** (community-maintained, free) provides the event schedule and the `SignalRClient` we subclass for the feed.
-- **[bacinger/f1-circuits](https://github.com/bacinger/f1-circuits)** — MIT-licensed GeoJSON track outlines.
 
-All three projects are unaffiliated with Formula 1.
+Both projects are unaffiliated with Formula 1.
 
 ## Local setup
 
@@ -137,7 +131,6 @@ data/
   f1_live_client.py Live-timing parsers (gaps, laps, stints, classification)
   f1_signalr.py     Live SignalR websocket client and recording format
   feed_state.py     Incremental live state, one record at a time
-  track_geojson.py  bacinger/f1-circuits track outline fetcher
 
 queries/
   standings.py      Season standings & progression
@@ -147,14 +140,12 @@ queries/
   circuits.py       Circuit data and race history
   strike.py         Time-to-Strike compute (pure, framework-free)
   sprint.py         Sprint Analysis queries — sprint-only leaderboard
-  what_if.py        What-If Simulator queries — season results, standings recalculation
 
 charts/
   season_charts.py     Position progression, points accumulation
   race_charts.py       Grid vs finish, gap-to-fastest, stacked pit stops
   comparison_charts.py H2H bars, cumulative wins, radar charts
   sprint_charts.py     Sprint points leaderboard, sprint-vs-race comparison
-  what_if_charts.py    Standings comparison, position-change bars
 
 views/
   driver_profile.py    Shared renderer for Driver Profiles + Historical Driver Profiles
