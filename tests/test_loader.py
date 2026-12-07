@@ -103,3 +103,13 @@ def test_dropped_race_is_removed_only_when_empty(conn, monkeypatch):
                  "VALUES (?, 'x', 1, 't', 1, '1', 25, 50, 'Finished')", (race4,))
     got = _load(conn, monkeypatch, [_race(1, "A", "a"), _race(2, "B", "b")])
     assert got == {1: "A", 2: "B", 4: "D"}          # empty round 3 deleted, round 4 kept (has results)
+
+
+def test_unclassified_constructor_standing_is_skipped(conn, monkeypatch):
+    # 1958 lists teams with no championship position (positionText "-").
+    _load(conn, monkeypatch, [_race(1, "A", "a")])
+    team = lambda cid, **pos: {"Constructor": {"constructorId": cid, "name": cid}, "points": "8", "wins": "1", **pos}  # noqa: E731
+    monkeypatch.setattr(loader, "fetch_constructor_standings_for_round", lambda y, r: [{"ConstructorStandings": [
+        team("vanwall", position="1"), team("porsche", positionText="-")]}])
+    loader.load_constructor_standings(conn, YEAR)
+    assert [r[0] for r in conn.execute("SELECT constructor_id FROM constructor_standings")] == ["vanwall"]

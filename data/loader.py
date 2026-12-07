@@ -510,6 +510,8 @@ def load_constructor_standings(conn, year: int):
         for sl in standings_lists:
             for cs in sl.get("ConstructorStandings", []):
                 _upsert_constructor(conn, cs["Constructor"])
+                if "position" not in cs:
+                    continue  # unclassified (positionText "-"), e.g. 1958 Porsche
                 conn.execute(
                     "INSERT INTO constructor_standings "
                     "(season, round, constructor_id, position, points, wins) "
