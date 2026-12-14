@@ -112,6 +112,22 @@ def test_limits_live_block_and_idle_reaping(library_dir, monkeypatch):
     asyncio.run(go())
 
 
+def test_replays_hold_at_most_the_cached_number_of_recordings(library_dir):
+    async def go():
+        m = _manager(library_dir)
+        assert replays.CACHE_RECORDINGS == 2
+        await m.create("2026_A_Grand_Prix_Practice_2")
+        b = await m.create("2026_B_Grand_Prix_Practice_2")
+        with pytest.raises(ReplayError) as third:
+            await m.create("2026_C_Grand_Prix_Practice_2")
+        assert third.value.status == 503
+        await m.create("2026_A_Grand_Prix_Practice_2")           # more viewers of a loaded one
+        m.close(b.id)
+        await m.create("2026_C_Grand_Prix_Practice_2")           # room again
+        m.shutdown()
+    asyncio.run(go())
+
+
 def test_http_routes(library_dir):
     src = LiveSource(str(library_dir), sessions_loader=lambda years: [])
     with TestClient(create_app(src, tick_s=0.05)) as client:

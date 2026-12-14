@@ -168,6 +168,12 @@ class ReplayManager:
         self.reap()
         if len(self.replays) >= MAX_REPLAYS:
             raise ReplayError(503, "Too many replays running. Try again in a minute.")
+        # A replay pins its parsed recording past cache eviction, so bound the
+        # distinct recordings replays hold, not just the replay count.
+        held = {r.recording for r in self.replays.values()}
+        if rec_id not in held and len(held) >= CACHE_RECORDINGS:
+            raise ReplayError(503, "Other past sessions are being replayed right now. "
+                                   "Pick one of those or try again in a minute.")
         try:
             recording = await asyncio.to_thread(self.library.load, rec_id)
         except KeyError:
