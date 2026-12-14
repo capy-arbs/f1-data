@@ -128,6 +128,39 @@ def test_replays_hold_at_most_the_cached_number_of_recordings(library_dir):
     asyncio.run(go())
 
 
+def test_concurrent_creates_cannot_pass_the_recording_cap_together(library_dir):
+    # Review of 11623c4 (2026-12-14): the cap was checked before the slow load and the replay
+    # registered after it, so requests arriving together all passed the check.
+    async def go():
+        m = _manager(library_dir)
+        ids = ["2026_A_Grand_Prix_Practice_2", "2026_B_Grand_Prix_Practice_2", "2026_C_Grand_Prix_Practice_2"]
+        out = await asyncio.gather(*(m.create(i) for i in ids), return_exceptions=True)
+        made = [r for r in out if not isinstance(r, Exception)]
+        refused = [r for r in out if isinstance(r, ReplayError)]
+        assert len({r.recording for r in made}) <= replays.CACHE_RECORDINGS
+        assert refused and all(e.status == 503 for e in refused)
+        m.shutdown()
+    asyncio.run(go())
+
+
+def test_parsed_recordings_in_memory_stay_within_the_cap(library_dir):
+    # The library cache could keep a recording no replay uses beside two that replays pin.
+    async def go():
+        m = _manager(library_dir)
+        a1 = await m.create("2026_A_Grand_Prix_Practice_2")
+        b = await m.create("2026_B_Grand_Prix_Practice_2")
+        a2 = await m.create("2026_A_Grand_Prix_Practice_2")
+        m.close(a1.id)
+        m.close(a2.id)
+        c = await m.create("2026_C_Grand_Prix_Practice_2")
+        resident = {id(r.source.recording) for r in m.replays.values()}
+        resident |= {id(rec) for rec in m.library._loaded.values()}
+        assert len(resident) <= replays.CACHE_RECORDINGS
+        assert {b.recording, c.recording} == {r.recording for r in m.replays.values()}
+        m.shutdown()
+    asyncio.run(go())
+
+
 def test_http_routes(library_dir):
     src = LiveSource(str(library_dir), sessions_loader=lambda years: [])
     with TestClient(create_app(src, tick_s=0.05)) as client:

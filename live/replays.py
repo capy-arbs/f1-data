@@ -129,6 +129,13 @@ class RecordingLibrary:
                     self._loaded.popitem(last=False)
             return rec
 
+    def trim(self, keep: set[str]) -> None:
+        """Drop parsed recordings not in ``keep`` from the cache, so a recording no
+        replay uses does not sit in memory beside the ones replays pin."""
+        with self._lock:
+            for rec_id in [k for k in self._loaded if k not in keep]:
+                del self._loaded[rec_id]
+
 
 class ReplayError(Exception):
     def __init__(self, status: int, message: str):
@@ -158,6 +165,7 @@ class ReplayManager:
         self.tick_s = tick_s
         self._blocked = blocked          # reason replays are unavailable, or None
         self.replays: dict[str, Replay] = {}
+        self._starting: list[str] = []   # recordings of creates still loading
 
     def unavailable(self) -> str | None:
         return self._blocked()
@@ -166,14 +174,24 @@ class ReplayManager:
         if reason := self._blocked():
             raise ReplayError(409, reason)
         self.reap()
-        if len(self.replays) >= MAX_REPLAYS:
+        # Creates still loading count too: the checks and the claim below run with no
+        # await between them, so requests arriving together cannot all pass.
+        if len(self.replays) + len(self._starting) >= MAX_REPLAYS:
             raise ReplayError(503, "Too many replays running. Try again in a minute.")
         # A replay pins its parsed recording past cache eviction, so bound the
         # distinct recordings replays hold, not just the replay count.
-        held = {r.recording for r in self.replays.values()}
+        held = {r.recording for r in self.replays.values()} | set(self._starting)
         if rec_id not in held and len(held) >= CACHE_RECORDINGS:
             raise ReplayError(503, "Other past sessions are being replayed right now. "
                                    "Pick one of those or try again in a minute.")
+        self._starting.append(rec_id)
+        try:
+            return await self._start(rec_id, lap, held | {rec_id})
+        finally:
+            self._starting.remove(rec_id)
+
+    async def _start(self, rec_id: str, lap: int | None, keep: set[str]) -> Replay:
+        self.library.trim(keep)
         try:
             recording = await asyncio.to_thread(self.library.load, rec_id)
         except KeyError:
