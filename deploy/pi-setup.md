@@ -35,6 +35,7 @@ Smoke test:
 curl -sI http://localhost:8501            # expect HTTP/1.1 200 OK
 cat /sys/fs/cgroup/cgroup.controllers     # must list memory
 systemctl show f1-dashboard -p CPUQuotaPerSecUSec -p MemoryMax -p MemoryCurrent
+systemctl show f1-live -p MemoryMax -p MemoryCurrent        # the tight 600M cap
 # MemoryCurrent must be a number; "[not set]" means the RAM cap is not enforced
 ```
 
