@@ -7,6 +7,13 @@ refreshes from the Monday/Wednesday bot are not listed.
 Sections follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): Added, Changed,
 Fixed, Removed.
 
+## 2026-12-13
+
+### Changed
+- Box-Box Live: past sessions can be replayed from at most two different recordings at once,
+  so the server stays within its memory limit. Starting a third shows a message to pick one of
+  those or try again in a minute; more viewers of a session already playing are not affected.
+
 ## 2026-12-07 (later)
 
 ### Fixed
