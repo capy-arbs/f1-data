@@ -94,7 +94,7 @@ class RecordingLibrary:
         out = []
         skip = self._exclude()
         for name in os.listdir(self.directory) if os.path.isdir(self.directory) else []:
-            if not name.endswith(".txt"):
+            if not name.endswith(".txt") or name[:-4] == skip:
                 continue
             path = os.path.join(self.directory, name)
             st = os.stat(path)
@@ -103,7 +103,7 @@ class RecordingLibrary:
             if hit is None or hit[0] != key:
                 hit = (key, describe(path))
                 self._described[name] = hit
-            if hit[1] is not None and hit[1].id != skip:
+            if hit[1] is not None:
                 out.append(hit[1])
         return sorted(out, key=lambda r: r.start or "", reverse=True)
 
@@ -168,6 +168,12 @@ class ReplayManager:
         self.reap()
         if len(self.replays) >= MAX_REPLAYS:
             raise ReplayError(503, "Too many replays running. Try again in a minute.")
+        # A replay pins its parsed recording past cache eviction, so bound the
+        # distinct recordings replays hold, not just the replay count.
+        held = {r.recording for r in self.replays.values()}
+        if rec_id not in held and len(held) >= CACHE_RECORDINGS:
+            raise ReplayError(503, "Other past sessions are being replayed right now. "
+                                   "Pick one of those or try again in a minute.")
         try:
             recording = await asyncio.to_thread(self.library.load, rec_id)
         except KeyError:

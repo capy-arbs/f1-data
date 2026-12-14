@@ -43,6 +43,19 @@ def test_library_lists_recordings_only_and_skips_the_live_one(library_dir):
     assert {r.id for r in lib.list()} == {"2026_A_Grand_Prix_Practice_2", "2026_C_Grand_Prix_Practice_2"}
 
 
+def test_library_never_scans_the_recording_being_written(library_dir, monkeypatch):
+    live_id = "2026_B_Grand_Prix_Practice_2"
+    lib = RecordingLibrary(str(library_dir), exclude=lambda: live_id)
+    real = replays.describe
+    scanned = []
+    monkeypatch.setattr(replays, "describe", lambda p: scanned.append(p) or real(p))
+    for _ in range(3):
+        with open(library_dir / f"{live_id}.txt", "a") as f:   # the feed appends between requests
+            f.write("\n")
+        lib.list()
+    assert not [p for p in scanned if live_id in p]
+
+
 def test_library_shares_and_bounds_loaded_recordings(library_dir, monkeypatch):
     lib = RecordingLibrary(str(library_dir))
     a = lib.load("2026_A_Grand_Prix_Practice_2")
@@ -96,6 +109,22 @@ def test_limits_live_block_and_idle_reaping(library_dir, monkeypatch):
         assert blocked.value.status == 409
         m.reap()
         assert not m.replays
+    asyncio.run(go())
+
+
+def test_replays_hold_at_most_the_cached_number_of_recordings(library_dir):
+    async def go():
+        m = _manager(library_dir)
+        assert replays.CACHE_RECORDINGS == 2
+        await m.create("2026_A_Grand_Prix_Practice_2")
+        b = await m.create("2026_B_Grand_Prix_Practice_2")
+        with pytest.raises(ReplayError) as third:
+            await m.create("2026_C_Grand_Prix_Practice_2")
+        assert third.value.status == 503
+        await m.create("2026_A_Grand_Prix_Practice_2")           # more viewers of a loaded one
+        m.close(b.id)
+        await m.create("2026_C_Grand_Prix_Practice_2")           # room again
+        m.shutdown()
     asyncio.run(go())
 
 
