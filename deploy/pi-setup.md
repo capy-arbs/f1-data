@@ -26,10 +26,16 @@ cp /opt/f1-dashboard/deploy/f1-dashboard.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now f1-dashboard.service
 ```
-The unit binds `0.0.0.0:8501`, caps CPU at 2 cores (`CPUQuota=200%`) and RAM at 1.5GB (`MemoryMax=1500M`), and uses a disk-backed FastF1 cache. Smoke test:
+The unit binds `0.0.0.0:8501`, caps CPU at 2 cores (`CPUQuota=200%`) and RAM at 1.5GB (`MemoryMax=1500M`), and uses a disk-backed FastF1 cache.
+
+**The RAM caps need the memory cgroup, which Raspberry Pi firmware turns off.** It adds `cgroup_disable=memory` to the kernel command line, and systemd then accepts `MemoryMax` without enforcing it. Append ` cgroup_enable=memory` to the single line in `/boot/firmware/cmdline.txt` (a later flag wins) and reboot. A fresh image needs this again.
+
+Smoke test:
 ```bash
 curl -sI http://localhost:8501            # expect HTTP/1.1 200 OK
-systemctl show f1-dashboard -p CPUQuotaPerSecUSec -p MemoryMax   # caps applied
+cat /sys/fs/cgroup/cgroup.controllers     # must list memory
+systemctl show f1-dashboard -p CPUQuotaPerSecUSec -p MemoryMax -p MemoryCurrent
+# MemoryCurrent must be a number; "[not set]" means the RAM cap is not enforced
 ```
 
 ## 4. Auto-update (replaces Cloud push-to-deploy)

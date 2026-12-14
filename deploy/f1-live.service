@@ -11,9 +11,9 @@ Environment=FASTF1_CACHE=/opt/f1-dashboard/.fastf1cache
 # Records whatever session the F1 schedule says is on track, appending each to
 # /var/lib/f1-live/recordings/<session>.txt, and serves the built frontend
 # (live_web/dist, committed) plus the SSE stream. Bound on all interfaces for
-# the tailnet (http://astrova-pi:8502). No public route until a tunnel
-# ingress rule is added; that tunnel is shared with astrova, so get explicit
-# approval first.
+# the tailnet (http://astrova-pi:8502); public at boxbox.playastrova.com/live/
+# through a path rule on the tunnel shared with astrova (deploy/pi-setup.md
+# section 8), so get explicit approval before changing that rule.
 ExecStart=/opt/f1-dashboard/.venv/bin/python -m live.server \
     --live /var/lib/f1-live/recordings \
     --host 0.0.0.0 --port 8502

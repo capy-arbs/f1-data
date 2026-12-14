@@ -212,6 +212,13 @@ Pitwall — broadcast-style dark mode. F1 red (#E10600) accent on near-black (#0
 - Custom CSS in `app.py` for typography (uppercase headings with red underline, monospace metric values, condensed all-caps section labels), sidebar styling, table borders
 - Per-chart Plotly `hoverlabel` styling for consistent tooltips
 
+## Bugle/parker (2026-12-13)
+- **Memory cgroup was off on astrova-pi, so `MemoryMax` on both f1 services was never enforced.** The Pi firmware adds `cgroup_disable=memory` to the kernel cmdline; `/sys/fs/cgroup/cgroup.controllers` had no `memory`, and `MemoryCurrent` read `[not set]`. Only `CPUQuota` was protecting astrova. Outcome: fixed on the host by appending `cgroup_enable=memory` to `/boot/firmware/cmdline.txt` (backup `cmdline.txt.bak-261213`) and rebooting. After the reboot the controllers list `memory`, and f1-live reads 175 MB / 600M, f1-dashboard 100 MB / 1500M. Found during this parker session; the Bugle reports did not flag it. The `deploy/pi-setup.md` step 3 smoke test now checks `MemoryCurrent` and the controller list, since `MemoryMax` alone reads fine either way.
+- **Replays of different recordings could exceed f1-live's `MemoryMax`** (`261212_bugle.md` B2). A replay pins its parsed recording past the 2-entry cache, so 4 replays of 4 recordings held 4 copies (~170 MB each for a race). Not reachable on the Pi yet (only 3 recordings, ~335 MB worst case), but it would become reachable once 2027 sessions are recorded. Outcome: fixed 11623c4. `create` now returns 503 when a replay would add a recording beyond `CACHE_RECORDINGS`; test `test_replays_hold_at_most_the_cached_number_of_recordings`.
+- **`/api/recordings` re-read the live recording on every request** (`261212_bugle.md` B3). `list()` ran `describe()` before checking the excluded id, and the live file changes size on each append, so the cache never hit. Outcome: fixed e567d25, which skips it by name first; test `test_library_never_scans_the_recording_being_written`.
+- **cloudflared path normalization vs the `/live/` path rule** (`261212_bugle.md` B4). Outcome: won't fix. The Pi runs cloudflared 2026.5.0, which predates the feature; the default only turns on in releases after 2027-02-08; and Cloudflare says it only affects configs with Access-validated rules, which `astrova-mp` doesn't have. Upgrading cloudflared is a decision for astrova, not this repo.
+- The `deploy/f1-live.service` comment still said Box-Box Live had no public route; it is public at `/live/` since 2026-12-06. Corrected.
+
 ## Completed
 - [x] Repo structure, GitHub
 - [x] SQLite schema + auto-init
