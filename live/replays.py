@@ -94,7 +94,7 @@ class RecordingLibrary:
         out = []
         skip = self._exclude()
         for name in os.listdir(self.directory) if os.path.isdir(self.directory) else []:
-            if not name.endswith(".txt"):
+            if not name.endswith(".txt") or name[:-4] == skip:
                 continue
             path = os.path.join(self.directory, name)
             st = os.stat(path)
@@ -103,7 +103,7 @@ class RecordingLibrary:
             if hit is None or hit[0] != key:
                 hit = (key, describe(path))
                 self._described[name] = hit
-            if hit[1] is not None and hit[1].id != skip:
+            if hit[1] is not None:
                 out.append(hit[1])
         return sorted(out, key=lambda r: r.start or "", reverse=True)
 
