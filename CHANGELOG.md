@@ -7,6 +7,13 @@ refreshes from the Monday/Wednesday bot are not listed.
 Sections follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): Added, Changed,
 Fixed, Removed.
 
+## 2026-12-14
+
+### Fixed
+- Box-Box Live: the two-recording replay limit now also holds when several people start
+  replays at the same moment, and a past session nobody is replaying no longer stays loaded
+  beside the two that are, so the server stays within its memory limit.
+
 ## 2026-12-13
 
 ### Changed
