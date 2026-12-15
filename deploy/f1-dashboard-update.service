@@ -7,8 +7,9 @@ Wants=network-online.target
 Type=oneshot
 User=f1dash
 WorkingDirectory=/opt/f1-dashboard
-# Pull main; if the working tree moved, refresh deps (no-op when unchanged)
-# and restart the app. Replaces Streamlit Cloud's push-to-deploy: picks up the
+# Pull main; if the working tree moved, refresh deps and restart the app.
+# Eager upgrade: without it pip leaves any installed transitive dep that still
+# satisfies its range, so they froze at the first install's versions. Replaces Streamlit Cloud's push-to-deploy: picks up the
 # Mon/Wed f1_data.db refresh commits and any code pushes to main.
 # Needs privilege to restart the app unit, granted narrowly via sudoers (see
 # pi-setup.md) so f1dash can run exactly this one systemctl command.
@@ -23,7 +24,7 @@ ExecStart=/bin/bash -c '\
   git merge -q --ff-only FETCH_HEAD; \
   after=$(git rev-parse HEAD); \
   if [ "$before" != "$after" ]; then \
-    /opt/f1-dashboard/.venv/bin/pip install -r requirements.txt --only-binary=:all: -q; \
+    /opt/f1-dashboard/.venv/bin/pip install --upgrade --upgrade-strategy eager -r requirements.txt --only-binary=:all: -q; \
     sudo /usr/bin/systemctl restart f1-dashboard.service; \
     if systemctl is-enabled --quiet f1-live.service; then \
       sudo /usr/bin/systemctl restart f1-live.service; \

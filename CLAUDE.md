@@ -152,7 +152,7 @@ numeric prefixes on page files **do not route**.
 - **Lint:** `ruff check .` — rule selection and deliberate ignores live in `pyproject.toml`. `ruff check --fix .` auto-fixes most issues.
 - **CI:** `.github/workflows/test.yml` runs ruff + pytest on every push/PR (Python 3.11). The Pi auto-deploys `main` within ~30 min of a push, so this gate is the only thing between a bad commit and prod — keep it green. Dev tooling is in `requirements-dev.txt` (not installed on the Pi).
 - **Changelog:** written at the ship step, not per commit. Before pushing to `main` (which deploys), add one dated entry to `CHANGELOG.md` for the user-facing changes since the last entry, from `git log` and `project_notes.md`. Fix history goes in `project_notes.md`. Docs-only and bot data refreshes are not listed.
-- **Dependency pinning:** `requirements.txt` floors stay, with upper bounds capped at the next major (the Pi resolves fresh with no lockfile on each update, prebuilt aarch64 wheels only). Bump caps deliberately after testing a new major locally.
+- **Dependency pinning:** `requirements.txt` floors stay, with upper bounds capped at the next major (no lockfile: whenever `main` moves, including the twice-weekly data refresh, the Pi runs an eager `pip install --upgrade`, so transitive deps move to their latest too; prebuilt aarch64 wheels only). Bump caps deliberately after testing a new major locally.
 
 ## Verification
 - `streamlit run app.py` then click each section
