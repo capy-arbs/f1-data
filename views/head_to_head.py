@@ -83,11 +83,11 @@ def render(drivers, title: str, caption: str) -> None:
     d1_season_df = get_season_stats(d1_id)
     d2_season_df = get_season_stats(d2_id)
     fig = season_comparison_bar(d1_season_df, d2_season_df, d1_name, d2_name, d1_color, d2_color)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     st.subheader("Cumulative Wins")
     fig = cumulative_wins_chart(d1_season_df, d2_season_df, d1_name, d2_name, d1_color, d2_color)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     st.subheader("Head-to-Head in Shared Races")
     h2h = get_head_to_head(d1_id, d2_id)
@@ -111,7 +111,7 @@ def render(drivers, title: str, caption: str) -> None:
 
         st.markdown("**Qualifying Head-to-Head**")
         fig = h2h_qualifying_chart(teammate_df, d1_name, d2_name, d1_color, d2_color)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
         both_finished = teammate_df[(teammate_df["d1_pos"].notna()) & (teammate_df["d2_pos"].notna())]
         d1_race_wins = (both_finished["d1_pos"] < both_finished["d2_pos"]).sum()
@@ -123,6 +123,6 @@ def render(drivers, title: str, caption: str) -> None:
             d2_pts=("d2_points", "sum"),
         ).reset_index()
         tm_points.columns = ["Season", d1_name.split()[-1], d2_name.split()[-1]]
-        st.dataframe(tm_points, hide_index=True, use_container_width=True)
+        st.dataframe(tm_points, hide_index=True, width="stretch")
     else:
         st.info("These drivers were never teammates.")

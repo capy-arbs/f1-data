@@ -31,14 +31,14 @@ season = st.selectbox("Season", sprint_seasons, key="sprint_season")
 st.subheader(f"{season} Sprint Points")
 points_df = get_sprint_points_by_driver(season)
 if not points_df.empty:
-    st.plotly_chart(sprint_points_bar(points_df), use_container_width=True)
+    st.plotly_chart(sprint_points_bar(points_df), width="stretch")
 
     st.dataframe(
         points_df.rename(columns={
             "driver": "Driver", "sprint_points": "Sprint Pts",
             "sprint_races": "Sprints", "sprint_wins": "Sprint Wins",
         }),
-        hide_index=True, use_container_width=True,
+        hide_index=True, width="stretch",
     )
 
 # Individual sprint results
@@ -60,7 +60,7 @@ if sprint_races:
                 "position_text": "Pos", "constructor": "Team",
                 "grid": "Grid", "points": "Pts", "status": "Status",
             }),
-            hide_index=True, use_container_width=True,
+            hide_index=True, width="stretch",
         )
 
 # Sprint vs Main Race comparison
@@ -69,5 +69,5 @@ st.subheader("Sprint vs Main Race Performance")
 comparison = get_sprint_vs_race(season)
 driver_avg = sprint_vs_race_summary(comparison)
 if not driver_avg.empty:
-    st.plotly_chart(sprint_vs_race_bar(driver_avg), use_container_width=True)
+    st.plotly_chart(sprint_vs_race_bar(driver_avg), width="stretch")
     st.caption("Positive = driver performs better in sprints than the main race on average")

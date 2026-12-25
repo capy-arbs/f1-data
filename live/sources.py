@@ -95,7 +95,7 @@ class ReplaySource:
             elapsed, self._wall = now - self._wall, now
             if self.paused or self._i >= len(self.records):
                 return
-            self._clock += pd.Timedelta(seconds=elapsed * self.speed)
+            self._clock += pd.Timedelta(elapsed * self.speed, unit="s")
             self._apply_until(self._clock)
 
     def seek(self, t: pd.Timestamp) -> None:

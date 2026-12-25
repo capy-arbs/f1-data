@@ -57,7 +57,7 @@ st.dataframe(
         columns={"driver": "Driver", "constructor": "Team", "lap": "Lap"}
     ),
     hide_index=True,
-    use_container_width=True,
+    width="stretch",
 )
 
 # Distribution by team
@@ -74,4 +74,4 @@ fig = px.bar(
     labels={"constructor": "Team", "duration_s": "Avg duration (s)"},
     title="Mean of the top stops shown above, per team",
 )
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")

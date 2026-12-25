@@ -44,7 +44,7 @@ def test_advance_respects_speed_and_pause(source):
     source.set(speed=600.0)
     source._wall -= 1.0  # pretend a second of wall time passed
     source.advance()
-    assert source._clock - before >= pd.Timedelta(seconds=599)
+    assert source._clock - before >= pd.Timedelta(599, unit="s")
     source.set(paused=True)
     paused_at = source._clock
     source._wall -= 1.0

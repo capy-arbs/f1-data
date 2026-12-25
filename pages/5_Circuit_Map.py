@@ -116,7 +116,7 @@ if not history.empty:
             yaxis_title="Races held",
             height=300,
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
     display = history.rename(columns={
         "season": "Year", "race_name": "Race", "date": "Date",
@@ -125,7 +125,7 @@ if not history.empty:
     st.dataframe(
         display[["Year", "Race", "Date", "Winner", "Team"]],
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
 
 
@@ -136,4 +136,4 @@ st.subheader(f"All {scope.lower()} circuits")
 summary = pool[["name", "locality", "country", "race_count", "first_race", "last_race"]].copy()
 summary = summary.sort_values("race_count", ascending=False)
 summary.columns = ["Circuit", "City", "Country", "Races", "First", "Last"]
-st.dataframe(summary, hide_index=True, use_container_width=True)
+st.dataframe(summary, hide_index=True, width="stretch")

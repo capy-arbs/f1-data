@@ -111,12 +111,13 @@ def test_cut_at_keeps_snapshot_and_earlier_deltas():
 @pytest.mark.skipif(not os.path.exists(ABU_DHABI), reason="Abu Dhabi recording not present")
 class TestAbuDhabiEdgeStates:
     @pytest.fixture(scope="class")
-    def records(self):
+    @classmethod
+    def records(cls):
         return load_records(ABU_DHABI)
 
     def _view_at_lap(self, records, lap):
         start = lap_start_times(records)[lap]
-        return build_view(entries_by_topic(cut_at(records, start + pd.Timedelta(seconds=45))))
+        return build_view(entries_by_topic(cut_at(records, start + pd.Timedelta(45, unit="s"))))
 
     def test_leader_shown_as_leader_despite_lap_string(self, records):
         v = self._view_at_lap(records, 11)
@@ -146,7 +147,7 @@ def test_chain_gap_sums_intervals_and_spans_lapped_cars():
 
     recs = load_records(ABU_DHABI)
     state = FeedState()
-    for r in cut_at(recs, lap_start_times(recs)[30] + pd.Timedelta(seconds=45)):
+    for r in cut_at(recs, lap_start_times(recs)[30] + pd.Timedelta(45, unit="s")):
         state.apply(r.topic, r.ts, r.data)
     order = [int(n) for n in state.classification_df()["driver_number"]]
     iv = state.latest_intervals_df().set_index("driver_number")
