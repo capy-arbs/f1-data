@@ -30,5 +30,10 @@ RestartSec=5
 CPUQuota=200%
 MemoryMax=1500M
 
+# A compromised app can't create user/network namespaces (the first step of
+# kernel bugs like CVE-2026-146388) or gain privileges through setuid binaries.
+RestrictNamespaces=yes
+NoNewPrivileges=yes
+
 [Install]
 WantedBy=multi-user.target
