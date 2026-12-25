@@ -7,6 +7,14 @@ refreshes from the Monday/Wednesday bot are not listed.
 Sections follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): Added, Changed,
 Fixed, Removed.
 
+## 2026-12-25
+
+### Changed
+- Charts and tables use Streamlit's current sizing option instead of one due for removal, so
+  a library update can't take the pages down. Nothing should look different.
+- Both services run with tighter system permissions, and the web server library is held at a
+  version that fixes an upload denial-of-service bug (CVE-2026-155725).
+
 ## 2026-12-14
 
 ### Fixed

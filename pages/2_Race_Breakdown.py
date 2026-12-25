@@ -53,19 +53,19 @@ st.dataframe(
         "status": "Status", "fastest_lap_time": "Fastest Lap",
     }),
     hide_index=True,
-    use_container_width=True,
+    width="stretch",
 )
 
 # Grid vs Finish
 st.subheader("Grid vs Finish Position")
 fig = grid_vs_finish_chart(results_df)
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 st.caption("Green = gained positions, red = lost positions, grey = held position or not classified. PIT = started from the pit lane; NC = retired, disqualified or too far behind to be classified.")
 
 # Fastest laps
 st.subheader("Fastest Laps")
 fig = fastest_laps_chart(results_df)
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
 # DNFs
 dnfs = results_df[results_df["position"].isna() & (results_df["position_text"] != "W")]
@@ -82,7 +82,7 @@ if not dnfs.empty:
         )
     with col2:
         fig = dnf_chart(results_df)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 # Pit stops (lazy loaded)
 st.subheader("Pit Stops")
@@ -91,6 +91,6 @@ with get_db() as conn:
 pit_df = get_pit_stops(season, round_num)
 if not pit_df.empty:
     fig = pit_stop_chart(pit_df)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 else:
     st.info("Pit stop data not available for this race.")

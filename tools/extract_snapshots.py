@@ -19,7 +19,7 @@ import pandas as pd
 from live.recording import cut_at, entries_by_topic, lap_start_times, load_records
 from live.view_model import build_view_from_entries
 
-MID_LAP = pd.Timedelta(seconds=45)
+MID_LAP = pd.Timedelta(45, unit="s")
 
 
 def main() -> None:

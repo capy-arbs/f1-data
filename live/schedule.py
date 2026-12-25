@@ -24,7 +24,7 @@ DEFAULT_DURATION_H = 2.0
 TESTING_DURATION_H = 9.5
 # Connect this early so the pre-session snapshot (grid, driver list, weather)
 # is in the recording before the lights.
-LEAD_TIME = pd.Timedelta(minutes=10)
+LEAD_TIME = pd.Timedelta(10, unit="min")
 
 
 @dataclass(frozen=True)
@@ -49,8 +49,8 @@ class Session:
     @property
     def end(self) -> pd.Timestamp:
         if self.testing:
-            return self.start + pd.Timedelta(hours=TESTING_DURATION_H)
-        return self.start + pd.Timedelta(hours=LIVE_DURATIONS_H.get(self.name, DEFAULT_DURATION_H))
+            return self.start + pd.Timedelta(TESTING_DURATION_H, unit="h")
+        return self.start + pd.Timedelta(LIVE_DURATIONS_H.get(self.name, DEFAULT_DURATION_H), unit="h")
 
     def is_live(self, now: pd.Timestamp) -> bool:
         return self.start - LEAD_TIME <= now <= self.end

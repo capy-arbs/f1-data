@@ -83,5 +83,5 @@ def test_records_fold_incrementally_like_a_batch():
 def test_parity_on_abu_dhabi(lap):
     records = load_records(ABU_DHABI)
     if lap is not None:
-        records = cut_at(records, lap_start_times(records)[lap] + pd.Timedelta(seconds=45))
+        records = cut_at(records, lap_start_times(records)[lap] + pd.Timedelta(45, unit="s"))
     assert_parity(entries_by_topic(records))

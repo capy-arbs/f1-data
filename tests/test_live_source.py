@@ -94,7 +94,7 @@ def test_sessions_from_schedule_uses_utc_and_skips_blanks():
 
 
 def _testing_event(start):
-    days = [pd.Timestamp(start) + pd.Timedelta(days=d) for d in range(3)]
+    days = [pd.Timestamp(start) + pd.Timedelta(d, unit="D") for d in range(3)]
     return {"EventName": "Pre-Season Testing", "EventFormat": "testing",
             **{f"Session{i}": f"Practice {i}" for i in (1, 2, 3)},
             **{f"Session{i}DateUtc": days[i - 1] for i in (1, 2, 3)},
@@ -118,9 +118,9 @@ def test_two_testing_weeks_get_distinct_sessions():
     ]
     assert len({s.slug for s in got}) == len(got)
     assert tests[0].start == pd.Timestamp("2026-02-11 07:00")          # numbered by date, not row order
-    assert all(s.kind == "testing" and s.end - s.start == pd.Timedelta(hours=9.5) for s in tests)
+    assert all(s.kind == "testing" and s.end - s.start == pd.Timedelta(9.5, unit="h") for s in tests)
     assert [s.kind for s in got if not s.testing] == ["practice", "race"]
-    assert [s.end - s.start for s in got if not s.testing] == [pd.Timedelta(hours=2), pd.Timedelta(hours=3)]
+    assert [s.end - s.start for s in got if not s.testing] == [pd.Timedelta(2, unit="h"), pd.Timedelta(3, unit="h")]
 
 
 def test_single_testing_week_keeps_its_name():
@@ -137,10 +137,10 @@ def test_session_kinds():
 
 def test_live_window():
     assert current_session([FP2, RACE], FP2.start - LEAD_TIME) == FP2
-    assert current_session([FP2, RACE], FP2.start - LEAD_TIME - pd.Timedelta(seconds=1)) is None
-    assert current_session([FP2, RACE], RACE.start + pd.Timedelta(hours=2.9)) == RACE
-    assert current_session([FP2, RACE], RACE.start + pd.Timedelta(hours=3.1)) is None
-    assert next_session([FP2, RACE], FP2.start + pd.Timedelta(hours=1)) == RACE
+    assert current_session([FP2, RACE], FP2.start - LEAD_TIME - pd.Timedelta(1, unit="s")) is None
+    assert current_session([FP2, RACE], RACE.start + pd.Timedelta(2.9, unit="h")) == RACE
+    assert current_session([FP2, RACE], RACE.start + pd.Timedelta(3.1, unit="h")) is None
+    assert next_session([FP2, RACE], FP2.start + pd.Timedelta(1, unit="h")) == RACE
 
 
 # -- live source --------------------------------------------------------------
@@ -156,7 +156,7 @@ def test_idle_outside_session(make):
 
 def test_starts_from_schedule_and_folds_records(make):
     # Bug 4: nobody has opened a page; the schedule alone starts recording.
-    src, _ = make(FP2.start + pd.Timedelta(minutes=5))
+    src, _ = make(FP2.start + pd.Timedelta(5, unit="min"))
     src.check()
     _deliver(src)
     assert src.status()["recording"]
@@ -166,7 +166,7 @@ def test_starts_from_schedule_and_folds_records(make):
 
 
 def test_silent_socket_reconnects_and_archive_appends(make):
-    src, clock = make(FP2.start + pd.Timedelta(minutes=5))
+    src, clock = make(FP2.start + pd.Timedelta(5, unit="min"))
     src.check()
     _deliver(src)
     archive = src.archive_path(FP2)
@@ -188,7 +188,7 @@ def test_silent_socket_reconnects_and_archive_appends(make):
 
 
 def test_dead_thread_reconnects(make):
-    src, _ = make(FP2.start + pd.Timedelta(minutes=5))
+    src, _ = make(FP2.start + pd.Timedelta(5, unit="min"))
     src.check()
     _deliver(src)
     FakeClient.instances[-1].kill()
@@ -198,12 +198,12 @@ def test_dead_thread_reconnects(make):
 
 
 def test_new_session_resets_state_and_ignores_old_client(make):
-    src, clock = make(FP2.start + pd.Timedelta(minutes=5))
+    src, clock = make(FP2.start + pd.Timedelta(5, unit="min"))
     src.check()
     _deliver(src)
     old = FakeClient.instances[-1]
 
-    clock.t = (RACE.start - pd.Timedelta(minutes=5)).timestamp()
+    clock.t = (RACE.start - pd.Timedelta(5, unit="min")).timestamp()
     src.check()
     assert src.session == RACE
     assert src.state.records == 0
@@ -242,12 +242,12 @@ def test_feed_client_writes_fastf1_format(tmp_path):
 
 
 def test_restart_mid_session_restores_lap_history(make):
-    first, _ = make(FP2.start + pd.Timedelta(minutes=5))
+    first, _ = make(FP2.start + pd.Timedelta(5, unit="min"))
     first.check()
     _deliver(first)
     laps = len(first.state.laps_df())
     first.stop()
 
-    second, _ = make(FP2.start + pd.Timedelta(minutes=6))   # e.g. a deploy restarted the service
+    second, _ = make(FP2.start + pd.Timedelta(6, unit="min"))   # e.g. a deploy restarted the service
     second.check()
     assert len(second.state.laps_df()) == laps > 0

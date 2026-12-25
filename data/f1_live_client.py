@@ -70,7 +70,7 @@ def _parse_ts(ts_str: str, session_start: pd.Timestamp | None) -> pd.Timestamp:
         m = int(parts[1]) if len(parts) > 1 else 0
         s = int(parts[2]) if len(parts) > 2 else 0
         ms = int(parts[3]) if len(parts) > 3 else 0
-        delta = pd.Timedelta(hours=h, minutes=m, seconds=s, milliseconds=ms)
+        delta = pd.Timedelta(((h * 60 + m) * 60 + s) * 1000 + ms, unit="ms")
         if session_start is not None:
             return session_start + delta
         return pd.Timestamp("2000-01-01") + delta

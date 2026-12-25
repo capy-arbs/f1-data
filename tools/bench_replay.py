@@ -28,7 +28,7 @@ def main() -> None:
 
     records = load_records(args.recording)
     state, cache = FeedState(), ViewCache()
-    step = pd.Timedelta(seconds=args.every)
+    step = pd.Timedelta(args.every, unit="s")
     next_tick = None
     ticks: list[tuple[int, float, float]] = []  # (lap, apply_ms, build_ms)
     apply_s = 0.0

@@ -36,8 +36,8 @@ def parse_stream(text: str) -> list[tuple[pd.Timedelta, dict]]:
         m = _LINE.match(line.lstrip("﻿"))
         if m:
             h, mi, s, frac, body = m.groups()
-            out.append((pd.Timedelta(hours=int(h), minutes=int(mi), seconds=int(s),
-                                     milliseconds=int(frac.ljust(3, "0")[:3])), json.loads(body)))
+            ms = ((int(h) * 60 + int(mi)) * 60 + int(s)) * 1000 + int(frac.ljust(3, "0")[:3])
+            out.append((pd.Timedelta(ms, unit="ms"), json.loads(body)))
     return out
 
 
@@ -45,7 +45,7 @@ def _base_time(session_info: list[tuple[pd.Timedelta, dict]]) -> pd.Timestamp:
     info = session_info[0][1]
     start = pd.Timestamp(info["StartDate"])
     h, m, s = (int(x) for x in str(info.get("GmtOffset") or "00:00:00").lstrip("-").split(":"))
-    offset = pd.Timedelta(hours=h, minutes=m, seconds=s)
+    offset = pd.Timedelta((h * 60 + m) * 60 + s, unit="s")
     return start + offset if str(info.get("GmtOffset", "")).startswith("-") else start - offset
 
 

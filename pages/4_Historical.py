@@ -53,13 +53,13 @@ if selected_names:
                 "points_per_race": "Pts/Race",
             }),
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
 
         # Radar chart
         st.caption(POINTS_SCORED_NOTE)
         fig = career_comparison_radar(comparison_df)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 # Normalized points comparison
 st.divider()
@@ -86,7 +86,7 @@ if norm_drivers:
 
     if norm_data:
         fig = normalized_points_chart(norm_data)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         st.caption(f"Dashed lines show points recalculated under the **{target_system}** system.")
 
 # Records section
@@ -101,7 +101,7 @@ if not champs.empty:
     st.dataframe(
         champs[["Driver", "championships"]].rename(columns={"championships": "Titles"}),
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
 
 record_tabs = st.tabs(["Most Wins", "Most Podiums", "Most Poles", "Most Points", "Most Races", "Highest Win Rate"])
@@ -114,4 +114,4 @@ for tab, rtype, label in zip(record_tabs, record_types, record_labels):
         if not df.empty:
             df["Driver"] = df["given_name"] + " " + df["family_name"]
             df = df[["Driver", "value"]].rename(columns={"value": label})
-            st.dataframe(df, hide_index=True, use_container_width=True)
+            st.dataframe(df, hide_index=True, width="stretch")

@@ -15,3 +15,10 @@ ignore = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The Pi upgrades dependencies to the newest release within the caps, so a
+# deprecation has to fail here before its removal reaches prod.
+filterwarnings = [
+    "error::DeprecationWarning",
+    "error::PendingDeprecationWarning",
+    "error::FutureWarning",
+]

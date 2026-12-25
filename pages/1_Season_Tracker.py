@@ -56,7 +56,7 @@ with col1:
                 "points": "Points", "wins": "Wins",
             })[["Pos", "Driver", "Team", "Points", "Wins"]],
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
 
 with col2:
@@ -71,7 +71,7 @@ with col2:
                 "points": "Points", "wins": "Wins",
             })[["Pos", "Team", "Points", "Wins"]],
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
 
 # Position progression
@@ -79,7 +79,7 @@ st.subheader("Championship Position Progression")
 progression_df = get_position_progression(season)
 if not progression_df.empty:
     fig = position_progression_chart(progression_df)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 else:
     st.info("No standings progression data available for this season.")
 
@@ -87,4 +87,4 @@ else:
 st.subheader("Points Accumulation")
 if not progression_df.empty:
     fig = points_accumulation_chart(progression_df)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")

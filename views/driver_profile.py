@@ -96,7 +96,7 @@ def render(drivers, title: str, caption: str) -> None:
         st.dataframe(
             display[["Year", "Team", "Races", "Wins", "Podiums", "Poles", "Points", "DNFs", "Champ Pos"]],
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
 
         st.subheader("Cumulative Wins Over Career")
@@ -118,7 +118,7 @@ def render(drivers, title: str, caption: str) -> None:
             yaxis_title="Total Wins",
             height=400,
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
         st.subheader("Points Per Season")
         fig = go.Figure()
@@ -133,4 +133,4 @@ def render(drivers, title: str, caption: str) -> None:
             yaxis_title="Points",
             height=400,
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")

@@ -72,7 +72,7 @@ fig.update_layout(
 )
 # Inverted y so faster (lower) is "up" — more intuitive for evolution.
 fig.update_yaxes(autorange="reversed")
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
 # Decade-over-decade summary
 df_by_decade = df.copy()
@@ -97,7 +97,7 @@ st.dataframe(
         "best_seconds": "Best lap (s)",
     }),
     hide_index=True,
-    use_container_width=True,
+    width="stretch",
 )
 
 # Headline records
